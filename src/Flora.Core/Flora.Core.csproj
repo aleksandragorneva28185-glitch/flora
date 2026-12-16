@@ -10,4 +10,12 @@
     <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
   </PropertyGroup>
 
+  <ItemGroup>
+    <!-- Доступ к SQLite через Entity Framework Core — требование задания.
+         Microsoft.Data.Sqlite приходит транзитивно из этого пакета.
+         Design нужен только для генерации миграций (dotnet ef). -->
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.14" />
+    <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.14" PrivateAssets="all" />
+  </ItemGroup>
+
 </Project>

@@ -11,6 +11,9 @@
 Курсовой проект по дисциплине «Разработка программных модулей».
 C# + WPF + MVVM + SQLite, работа полностью локальная.
 
+**Выполнили:** студенты группы 2407г1 Горнева Александра Вячеславовна,
+Безбородов Владислав Максимович.
+
 Документы проекта:
 
 | Файл | Что в нём |
@@ -18,8 +21,9 @@ C# + WPF + MVVM + SQLite, работа полностью локальная.
 | `readme.md` | **Источник истины**: концепция, объём MVP, схема БД, порядок работ, демо-сценарий, сборка |
 | `docs/tz.md` | Техническое задание (ГОСТ 19.201), сдаётся отдельно |
 | `docs/specs/data-model.md` | Спецификация модели данных |
-| `docs/specs/finance-rules.md` | Нормативные правила расчётов: сроки годности, уценка, цены букетов, конструктор |
+| `docs/specs/finance-rules.md` | Нормативные правила расчётов: сроки годности, уценка, цены букетов, конструктор (появится к шагу 5 — вместе с самими движками) |
 | `docs/log/` | Дневник работы по шагам: задача / что сделано / как проверено / компромиссы |
+| `docs/ai-log/` | Журнал работы с ассистентом: что принёс, что подтвердилось, что исправлено |
 
 При расхождении приоритет: `readme.md` → `docs/specs/*`.
 
@@ -94,30 +98,30 @@ C# + WPF + MVVM + SQLite, работа полностью локальная.
 
 ---
 
-## Схема базы данных (план)
+## Схема базы данных
 
 ```text
 suppliers        (id, name, phone, note)
 flowers          (id, name, price_kopecks, shelf_life_days, note)
 flower_batches   (id, flower_id → flowers, supplier_id → suppliers,
                   quantity, remaining, arrived_on, expires_on,
-                  purchase_price_kopecks)
+                  purchase_price_kopecks, note)
 packaging        (id, name, price_kopecks, supplier_id → suppliers, note)
 clients          (id, name, phone, note)
 bouquets         (id, name, kind: 'ready' | 'custom',
-                  packaging_id → packaging, price_kopecks,
-                  status, ready_at, note)
+                  packaging_id → packaging, price_kopecks, note)
 bouquet_items    (id, bouquet_id → bouquets, flower_id → flowers, quantity)
 orders           (id, client_id → clients, bouquet_id → bouquets,
-                  created_at, ready_at, status,
+                  created_on, ready_on, status,
                   delivery_needed, address, delivery_date,
                   delivery_cost_kopecks, note)
 settings         (key, value)
 ```
 
 Суммы — целые копейки, даты — `DateOnly`, деньги в рубли переводятся
-только на выводе. Точная схема — в `docs/specs/data-model.md` (пишется
-на шаге 1 вместе с миграцией).
+только на выводе. Точная схема — в `docs/specs/data-model.md`
+(колонки, CHECK-и, индексы — по миграциям `InitialCreate`
+и `AddRemainingNotAboveQuantity`).
 
 ---
 
@@ -177,9 +181,18 @@ src\Flora.App\bin\Release\net10.0-windows\Flora.exe --demo
 
 - **Шаг 0 выполнен**: план, ТЗ (`docs/tz.md`, `docs/tz.docx`), каркас
   решения — `Flora.sln`, `Flora.Core` (`net10.0`), `Flora.App`
-  (`net10.0-windows`, WPF), `Flora.Core.Tests`; сборка 0/0, 11 тестов
-  зелёных; окно открывается.
-- **Следующий шаг — шаг 1**: домен и хранилище — сущности, EF Core,
-  миграция, репозитории.
+  (`net10.0-windows`, WPF), `Flora.Core.Tests`; сборка 0/0, 11 тестов.
+- **Шаг 1 выполнен**: домен (9 сущностей), EF Core, миграции
+  `InitialCreate` (девять таблиц, индексы, CHECK, внешние ключи)
+  и `AddRemainingNotAboveQuantity` (CHECK `remaining <= quantity`),
+  восемь репозиториев с проверкой использования при удалении,
+  подключение базы в приложении (WAL, миграции при старте);
+  сборка 0/0, 77 тестов зелёных (33 моих + 42 контрактных ассистента
+  + 2 ловушки на исправленные дефекты); база создаётся первым запуском.
+  Контрактные тесты нашли два дефекта: пробел схемы `remaining > quantity`
+  и `Order.Update`, откатывавший чужие правки клиента, — исправлены.
+- **Следующий шаг — шаг 2**: каркас МВВМ, главное окно — каталог
+  букетов и панель сроков.
 - Документация: `docs/tz.md` — техническое задание (разделы 1–8,
-  ГОСТ 19.201, с учётом замечаний руководителя по первому проекту).
+  ГОСТ 19.201, с учётом замечаний руководителя по первому проекту);
+  `docs/specs/data-model.md` — модель данных (факт).

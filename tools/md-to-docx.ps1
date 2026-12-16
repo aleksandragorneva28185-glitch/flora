@@ -23,7 +23,7 @@ param(
     [ValidateSet('tz', 'report', 'none')] [string] $Kind = 'none',
     [string] $Topic = '',
     [string] $Group = '',
-    [string] $Student = '',
+    [string[]] $StudentNames = @(),
     [string] $StudentWord = 'студент',
     [string] $DoneWord = 'Выполнил',
     [string] $Supervisor = '',
@@ -108,7 +108,7 @@ function PageBreak {
 function TitlePage {
     param(
         [string] $Kind, [string] $Topic, [string] $Group,
-        [string] $Student, [string] $Supervisor, [string] $Year,
+        [string[]] $StudentNames, [string] $Supervisor, [string] $Year,
         [string] $Discipline, [string] $StudentWord = 'студент',
         [string] $DoneWord = 'Выполнил'
     )
@@ -151,7 +151,9 @@ function TitlePage {
 
     & $add (P -Text ($DoneWord + ':') -Align right -Size 24 -FirstLine 0)
     & $add (P -Text ($StudentWord + ' группы ' + $Group + ':') -Align right -Size 24 -FirstLine 0)
-    & $add (P -Text $Student -Align right -Size 24 -FirstLine 0)
+    foreach ($studentName in $StudentNames) {
+        & $add (P -Text $studentName -Align right -Size 24 -FirstLine 0)
+    }
     & $add (P -Text '' -FirstLine 0)
     & $add (P -Text 'Руководитель:' -Align right -Size 24 -FirstLine 0)
     & $add (P -Text $Supervisor -Align right -Size 24 -FirstLine 0)
@@ -195,7 +197,7 @@ if ($Kind -ne 'none') {
 $body = [System.Text.StringBuilder]::new()
 if ($Kind -ne 'none') {
     [void]$body.Append((TitlePage -Kind $Kind -Topic $Topic -Group $Group `
-        -Student $Student -Supervisor $Supervisor -Year $Year -Discipline $Discipline `
+        -StudentNames $StudentNames -Supervisor $Supervisor -Year $Year -Discipline $Discipline `
         -StudentWord $StudentWord -DoneWord $DoneWord))
 }
 
