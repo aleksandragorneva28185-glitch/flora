@@ -10,17 +10,29 @@
     <DockPanel>
         <!-- Шапка -->
         <Border DockPanel.Dock="Top" Background="#F5F5F5" Padding="10,6">
-            <DockPanel>
-                <Button DockPanel.Dock="Right" Content="Обновить"
-                        Command="{Binding RefreshCommand}"
-                        MinWidth="100" Padding="12,4" />
-                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
-                    <TextBlock Text="Флора" FontSize="18" FontWeight="SemiBold" />
-                    <TextBlock Text="— система учёта цветочного магазина"
-                               FontSize="13" Foreground="#555"
-                               VerticalAlignment="Center" Margin="8,0,0,0" />
+            <StackPanel>
+                <DockPanel>
+                    <Button DockPanel.Dock="Right" Content="Обновить"
+                            Command="{Binding RefreshCommand}"
+                            MinWidth="100" Padding="12,4" />
+                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                        <TextBlock Text="Флора" FontSize="18" FontWeight="SemiBold" />
+                        <TextBlock Text="— система учёта цветочного магазина"
+                                   FontSize="13" Foreground="#555"
+                                   VerticalAlignment="Center" Margin="8,0,0,0" />
+                    </StackPanel>
+                </DockPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <Button Content="Цветы" Command="{Binding ShowFlowersCommand}"
+                            MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Поставщики" Command="{Binding ShowSuppliersCommand}"
+                            MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Упаковка" Command="{Binding ShowPackagingCommand}"
+                            MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Клиенты" Command="{Binding ShowClientsCommand}"
+                            MinWidth="100" Padding="12,3" />
                 </StackPanel>
-            </DockPanel>
+            </StackPanel>
         </Border>
 
         <!-- Статус хранилища -->

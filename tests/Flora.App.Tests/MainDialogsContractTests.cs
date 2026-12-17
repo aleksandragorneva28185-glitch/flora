@@ -1,0 +1,36 @@
+using Flora.App.Presentation;
+using Xunit;
+
+namespace Flora.App.Tests;
+
+/// <summary>
+/// Контракт команд диалогов главного окна: каждая вызывает свой метод
+/// IDialogService ровно один раз и всегда доступна.
+/// </summary>
+public class MainDialogsContractTests
+{
+    [Fact]
+    public void ShowCommands_CallDialogServiceOnceEach_AndCanExecuteIsTrue()
+    {
+        var bouquets = new FakeBouquetRepository();
+        var batches = new FakeFlowerBatchRepository();
+        var flowers = new FakeFlowerRepository();
+        var dialogs = new FakeDialogService();
+        var viewModel = new MainViewModel(bouquets, batches, flowers, dialogs);
+
+        Assert.True(viewModel.ShowFlowersCommand.CanExecute(null));
+        Assert.True(viewModel.ShowSuppliersCommand.CanExecute(null));
+        Assert.True(viewModel.ShowPackagingCommand.CanExecute(null));
+        Assert.True(viewModel.ShowClientsCommand.CanExecute(null));
+
+        viewModel.ShowFlowersCommand.Execute(null);
+        viewModel.ShowSuppliersCommand.Execute(null);
+        viewModel.ShowPackagingCommand.Execute(null);
+        viewModel.ShowClientsCommand.Execute(null);
+
+        Assert.Equal(1, dialogs.FlowersShown);
+        Assert.Equal(1, dialogs.SuppliersShown);
+        Assert.Equal(1, dialogs.PackagingShown);
+        Assert.Equal(1, dialogs.ClientsShown);
+    }
+}

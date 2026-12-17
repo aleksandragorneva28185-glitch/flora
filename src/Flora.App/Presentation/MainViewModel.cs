@@ -15,17 +15,24 @@ public sealed class MainViewModel : ViewModelBase
     private readonly IBouquetRepository _bouquets;
     private readonly IFlowerBatchRepository _batches;
     private readonly IFlowerRepository _flowers;
+    private readonly IDialogService _dialogs;
     private string _statusText = string.Empty;
 
     public MainViewModel(
         IBouquetRepository bouquets,
         IFlowerBatchRepository batches,
-        IFlowerRepository flowers)
+        IFlowerRepository flowers,
+        IDialogService dialogs)
     {
         _bouquets = bouquets;
         _batches = batches;
         _flowers = flowers;
+        _dialogs = dialogs;
         RefreshCommand = new RelayCommand(Reload);
+        ShowFlowersCommand = new RelayCommand(() => _dialogs.ShowFlowers());
+        ShowSuppliersCommand = new RelayCommand(() => _dialogs.ShowSuppliers());
+        ShowPackagingCommand = new RelayCommand(() => _dialogs.ShowPackaging());
+        ShowClientsCommand = new RelayCommand(() => _dialogs.ShowClients());
         Reload();
     }
 
@@ -37,6 +44,18 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Обновить данные из хранилища.</summary>
     public RelayCommand RefreshCommand { get; }
+
+    /// <summary>Открыть справочник цветов.</summary>
+    public RelayCommand ShowFlowersCommand { get; }
+
+    /// <summary>Открыть справочник поставщиков.</summary>
+    public RelayCommand ShowSuppliersCommand { get; }
+
+    /// <summary>Открыть справочник упаковки.</summary>
+    public RelayCommand ShowPackagingCommand { get; }
+
+    /// <summary>Открыть справочник клиентов.</summary>
+    public RelayCommand ShowClientsCommand { get; }
 
     public string StatusText
     {

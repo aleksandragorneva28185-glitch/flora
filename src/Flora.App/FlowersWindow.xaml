@@ -1,0 +1,70 @@
+<Window x:Class="Flora.App.FlowersWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Цветы" Width="820" Height="580"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Справочник цветов"
+                   FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+
+        <!-- Добавление -->
+        <Border DockPanel.Dock="Top" Background="#F7F7F7" Padding="8" Margin="0,0,0,6">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewName, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,10,0" />
+                    <TextBlock Text="Цена:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewPriceText, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,10,0" />
+                    <TextBlock Text="Срок, дней:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewShelfLifeText, UpdateSourceTrigger=PropertyChanged}" Width="45" Margin="0,0,10,0" />
+                    <Button Content="Добавить" Command="{Binding AddCommand}" Padding="10,2" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="Примечание:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewNote, UpdateSourceTrigger=PropertyChanged}" Width="420" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Редактирование выбранного -->
+        <Border DockPanel.Dock="Bottom" Background="#F7F7F7" Padding="8" Margin="0,6,0,0">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Выбранный:" VerticalAlignment="Center" Margin="0,0,8,0" Foreground="#555" />
+                    <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Width="150" Margin="0,0,10,0" />
+                    <TextBlock Text="Цена:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditPriceText, UpdateSourceTrigger=PropertyChanged}" Width="70" Margin="0,0,10,0" />
+                    <TextBlock Text="Срок, дней:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditShelfLifeText, UpdateSourceTrigger=PropertyChanged}" Width="45" Margin="0,0,10,0" />
+                    <Button Content="Сохранить" Command="{Binding SaveChangesCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Удалить" Command="{Binding DeleteCommand}" Padding="10,2" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="Примечание:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditNote, UpdateSourceTrigger=PropertyChanged}" Width="420" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ValidationSummary}"
+                   Foreground="#B00020" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+        <DataGrid ItemsSource="{Binding Flowers}"
+                  SelectedItem="{Binding SelectedFlower}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  BorderThickness="0"
+                  FontSize="13">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="*" />
+                <DataGridTextColumn Header="Цена" Binding="{Binding PriceText}" Width="100" />
+                <DataGridTextColumn Header="Срок хранения" Binding="{Binding ShelfLifeText}" Width="110" />
+                <DataGridTextColumn Header="Примечание" Binding="{Binding NoteText}" Width="150" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

@@ -13,8 +13,9 @@ public class MainViewModelTests
     private readonly FakeBouquetRepository _bouquets = new();
     private readonly FakeFlowerBatchRepository _batches = new();
     private readonly FakeFlowerRepository _flowers = new();
+    private readonly FakeDialogService _dialogs = new();
 
-    private MainViewModel Create() => new(_bouquets, _batches, _flowers);
+    private MainViewModel Create() => new(_bouquets, _batches, _flowers, _dialogs);
 
     private Flower SeedFlower(long id, string name)
     {
@@ -161,5 +162,21 @@ public class MainViewModelTests
         Assert.Contains(nameof(MainViewModel.HasBatches), changed);
         Assert.Contains(nameof(MainViewModel.NoBatches), changed);
         Assert.Contains(nameof(MainViewModel.StatusText), changed);
+    }
+
+    [Fact]
+    public void ShowCommands_CallDialogService()
+    {
+        MainViewModel viewModel = Create();
+
+        viewModel.ShowFlowersCommand.Execute(null);
+        viewModel.ShowSuppliersCommand.Execute(null);
+        viewModel.ShowPackagingCommand.Execute(null);
+        viewModel.ShowClientsCommand.Execute(null);
+
+        Assert.Equal(1, _dialogs.FlowersShown);
+        Assert.Equal(1, _dialogs.SuppliersShown);
+        Assert.Equal(1, _dialogs.PackagingShown);
+        Assert.Equal(1, _dialogs.ClientsShown);
     }
 }

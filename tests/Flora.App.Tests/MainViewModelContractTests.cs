@@ -13,8 +13,9 @@ public class MainViewModelContractTests
     private readonly FakeBouquetRepository _bouquets = new();
     private readonly FakeFlowerBatchRepository _batches = new();
     private readonly FakeFlowerRepository _flowers = new();
+    private readonly FakeDialogService _dialogs = new();
 
-    private MainViewModel Create() => new(_bouquets, _batches, _flowers);
+    private MainViewModel Create() => new(_bouquets, _batches, _flowers, _dialogs);
 
     private Flower SeedFlower(long id, string name)
     {

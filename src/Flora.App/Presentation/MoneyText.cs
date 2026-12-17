@@ -25,4 +25,12 @@ public static class MoneyText
         string sign = kopecks < 0 ? Minus : string.Empty;
         return $"{sign}{rublesText},{cents:00} ₽";
     }
+
+    /// <summary>Сумма для поля ввода: «150,50» — без пробелов и знака рубля.</summary>
+    public static string FormatForEdit(long kopecks)
+    {
+        ulong abs = kopecks < 0 ? (ulong)(-(kopecks + 1)) + 1 : (ulong)kopecks;
+        string sign = kopecks < 0 ? "-" : string.Empty;
+        return $"{sign}{abs / 100},{abs % 100:00}";
+    }
 }

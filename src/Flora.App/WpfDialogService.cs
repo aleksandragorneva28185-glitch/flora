@@ -1,0 +1,66 @@
+using System.Windows;
+using Flora.App.Presentation;
+using Flora.Core.Data;
+
+namespace Flora.App;
+
+/// <summary>
+/// WPF-реализация сервиса диалогов: открывает окна справочников.
+/// Модели представления знают только интерфейс, поэтому в тестах
+/// сервис подменяется фейком.
+/// </summary>
+public sealed class WpfDialogService : IDialogService
+{
+    private readonly IFlowerRepository _flowers;
+    private readonly ISupplierRepository _suppliers;
+    private readonly IPackagingRepository _packaging;
+    private readonly IClientRepository _clients;
+
+    public WpfDialogService(
+        IFlowerRepository flowers,
+        ISupplierRepository suppliers,
+        IPackagingRepository packaging,
+        IClientRepository clients)
+    {
+        _flowers = flowers;
+        _suppliers = suppliers;
+        _packaging = packaging;
+        _clients = clients;
+    }
+
+    public void ShowFlowers()
+    {
+        var window = new FlowersWindow(new FlowersViewModel(_flowers))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowSuppliers()
+    {
+        var window = new SuppliersWindow(new SuppliersViewModel(_suppliers))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowPackaging()
+    {
+        var window = new PackagingWindow(new PackagingViewModel(_packaging, _suppliers))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowClients()
+    {
+        var window = new ClientsWindow(new ClientsViewModel(_clients))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+}
