@@ -12,3 +12,7 @@ publish/
 *.db
 *.db-wal
 *.db-shm
+
+# секреты: токены, пароли — на диск, но не в git
+.secrets/
+
