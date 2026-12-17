@@ -1,4 +1,5 @@
 using System.Windows;
+using Flora.App.Presentation;
 using Flora.Core.Data;
 using Flora.Core.Storage;
 using Flora.Core.Time;
@@ -75,6 +76,7 @@ public partial class App : Application
         services.AddSingleton<IBouquetRepository, EfBouquetRepository>();
         services.AddSingleton<IOrderRepository, EfOrderRepository>();
         services.AddSingleton<ISettingsRepository, EfSettingsRepository>();
+        services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();
         _services = services.BuildServiceProvider();
 

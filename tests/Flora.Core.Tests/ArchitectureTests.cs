@@ -39,6 +39,7 @@ public class ArchitectureTests
             Path.Combine(root, "src", "Flora.Core", "Flora.Core.csproj"),
             Path.Combine(root, "src", "Flora.App", "Flora.App.csproj"),
             Path.Combine(root, "tests", "Flora.Core.Tests", "Flora.Core.Tests.csproj"),
+            Path.Combine(root, "tests", "Flora.App.Tests", "Flora.App.Tests.csproj"),
         };
 
         var allowed = new HashSet<string>(StringComparer.Ordinal)

@@ -2,25 +2,107 @@
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         Title="Флора — система учёта цветочного магазина"
-        Width="960" Height="720"
+        Width="1100" Height="720"
         WindowStartupLocation="CenterScreen">
+    <Window.Resources>
+        <BooleanToVisibilityConverter x:Key="BoolToVis" />
+    </Window.Resources>
     <DockPanel>
-        <!-- Статус хранилища -->
-        <Border DockPanel.Dock="Bottom" Background="#F0F0F0" Padding="8,3">
-            <TextBlock x:Name="DatabaseStatusText" FontSize="12" Foreground="Gray" />
+        <!-- Шапка -->
+        <Border DockPanel.Dock="Top" Background="#F5F5F5" Padding="10,6">
+            <DockPanel>
+                <Button DockPanel.Dock="Right" Content="Обновить"
+                        Command="{Binding RefreshCommand}"
+                        MinWidth="100" Padding="12,4" />
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="Флора" FontSize="18" FontWeight="SemiBold" />
+                    <TextBlock Text="— система учёта цветочного магазина"
+                               FontSize="13" Foreground="#555"
+                               VerticalAlignment="Center" Margin="8,0,0,0" />
+                </StackPanel>
+            </DockPanel>
         </Border>
 
-        <!-- Заглушка шага 0: содержимое появится на шагах 2–9 -->
-        <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center">
-            <TextBlock Text="Флора"
-                       FontSize="32" FontWeight="SemiBold"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="Система учёта цветочного магазина"
-                       FontSize="16" Foreground="#555"
-                       HorizontalAlignment="Center" Margin="0,6,0,0" />
-            <TextBlock Text="Каркас решения. Интерфейс появится на следующих шагах."
-                       FontSize="13" Foreground="#999"
-                       HorizontalAlignment="Center" Margin="0,24,0,0" />
-        </StackPanel>
+        <!-- Статус хранилища -->
+        <Border DockPanel.Dock="Bottom" Background="#F0F0F0" Padding="8,3">
+            <DockPanel>
+                <TextBlock x:Name="DatabaseStatusText" DockPanel.Dock="Right"
+                           FontSize="12" Foreground="Gray" />
+                <TextBlock Text="{Binding StatusText}" FontSize="12" Foreground="Gray" />
+            </DockPanel>
+        </Border>
+
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="380" />
+            </Grid.ColumnDefinitions>
+
+            <!-- Каталог букетов -->
+            <DockPanel Grid.Column="0">
+                <TextBlock DockPanel.Dock="Top" Text="Каталог букетов"
+                           FontSize="15" FontWeight="SemiBold" Margin="10,8,10,4" />
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Букетов пока нет — они появятся, когда их добавят в справочник."
+                           Foreground="#999" Margin="10,4,10,4"
+                           Visibility="{Binding NoBouquets, Converter={StaticResource BoolToVis}}" />
+                <DataGrid ItemsSource="{Binding Bouquets}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          BorderThickness="0"
+                          FontSize="13">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="170" />
+                        <DataGridTextColumn Header="Тип" Binding="{Binding KindText}" Width="90" />
+                        <DataGridTextColumn Header="Состав" Binding="{Binding CompositionText}" Width="*" />
+                        <DataGridTextColumn Header="Упаковка" Binding="{Binding PackagingText}" Width="110" />
+                        <DataGridTextColumn Header="Цена" Binding="{Binding PriceText}" Width="110">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Setter Property="Margin" Value="0,0,8,0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                    </DataGrid.Columns>
+                </DataGrid>
+            </DockPanel>
+
+            <!-- Панель сроков -->
+            <Border Grid.Column="1" BorderBrush="#DDD" BorderThickness="1,0,0,0">
+                <DockPanel>
+                    <TextBlock DockPanel.Dock="Top" Text="Сроки годности"
+                           FontSize="15" FontWeight="SemiBold" Margin="10,8,10,4" />
+                <TextBlock DockPanel.Dock="Top"
+                           Text="Партий с остатком нет — поступления появятся позже."
+                           Foreground="#999" Margin="10,4,10,4"
+                           Visibility="{Binding NoBatches, Converter={StaticResource BoolToVis}}" />
+                <DataGrid ItemsSource="{Binding Batches}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          BorderThickness="0"
+                          FontSize="13">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Цветок" Binding="{Binding FlowerName}" Width="*" />
+                        <DataGridTextColumn Header="Остаток" Binding="{Binding Remaining}" Width="80">
+                            <DataGridTextColumn.ElementStyle>
+                                <Style TargetType="TextBlock">
+                                    <Setter Property="HorizontalAlignment" Value="Right" />
+                                    <Setter Property="Margin" Value="0,0,8,0" />
+                                </Style>
+                            </DataGridTextColumn.ElementStyle>
+                        </DataGridTextColumn>
+                        <DataGridTextColumn Header="Годен до" Binding="{Binding ExpiresText}" Width="100" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                </DockPanel>
+            </Border>
+        </Grid>
     </DockPanel>
 </Window>
