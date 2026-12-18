@@ -13,4 +13,6 @@ public interface IDialogService
     void ShowPackaging();
 
     void ShowClients();
+
+    void ShowBatches();
 }

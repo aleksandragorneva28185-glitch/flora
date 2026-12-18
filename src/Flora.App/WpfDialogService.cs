@@ -1,13 +1,14 @@
 using System.Windows;
 using Flora.App.Presentation;
 using Flora.Core.Data;
+using Flora.Core.Time;
 
 namespace Flora.App;
 
 /// <summary>
-/// WPF-реализация сервиса диалогов: открывает окна справочников.
-/// Модели представления знают только интерфейс, поэтому в тестах
-/// сервис подменяется фейком.
+/// WPF-реализация сервиса диалогов: открывает окна справочников
+/// и поступлений. Модели представления знают только интерфейс, поэтому
+/// в тестах сервис подменяется фейком.
 /// </summary>
 public sealed class WpfDialogService : IDialogService
 {
@@ -15,17 +16,23 @@ public sealed class WpfDialogService : IDialogService
     private readonly ISupplierRepository _suppliers;
     private readonly IPackagingRepository _packaging;
     private readonly IClientRepository _clients;
+    private readonly IFlowerBatchRepository _batches;
+    private readonly IClock _clock;
 
     public WpfDialogService(
         IFlowerRepository flowers,
         ISupplierRepository suppliers,
         IPackagingRepository packaging,
-        IClientRepository clients)
+        IClientRepository clients,
+        IFlowerBatchRepository batches,
+        IClock clock)
     {
         _flowers = flowers;
         _suppliers = suppliers;
         _packaging = packaging;
         _clients = clients;
+        _batches = batches;
+        _clock = clock;
     }
 
     public void ShowFlowers()
@@ -58,6 +65,15 @@ public sealed class WpfDialogService : IDialogService
     public void ShowClients()
     {
         var window = new ClientsWindow(new ClientsViewModel(_clients))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowBatches()
+    {
+        var window = new BatchesWindow(new BatchesViewModel(_batches, _flowers, _suppliers, _clock))
         {
             Owner = Application.Current?.MainWindow,
         };

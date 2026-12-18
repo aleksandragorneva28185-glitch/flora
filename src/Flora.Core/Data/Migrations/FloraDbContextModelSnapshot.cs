@@ -17,6 +17,40 @@ namespace Flora.Core.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
 
+            modelBuilder.Entity("Flora.Core.Domain.BatchWriteOff", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("batch_id");
+
+                    b.Property<DateOnly>("Date")
+                        .HasColumnType("TEXT")
+                        .HasColumnName("date");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quantity");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT")
+                        .HasColumnName("reason");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.ToTable("batch_write_offs", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_batch_write_offs_quantity_positive", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Flora.Core.Domain.Bouquet", b =>
                 {
                     b.Property<long>("Id")
@@ -361,6 +395,17 @@ namespace Flora.Core.Data.Migrations
                         .HasDatabaseName("ix_suppliers_name");
 
                     b.ToTable("suppliers", (string)null);
+                });
+
+            modelBuilder.Entity("Flora.Core.Domain.BatchWriteOff", b =>
+                {
+                    b.HasOne("Flora.Core.Domain.FlowerBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Batch");
                 });
 
             modelBuilder.Entity("Flora.Core.Domain.Bouquet", b =>

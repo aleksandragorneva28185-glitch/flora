@@ -30,7 +30,9 @@
                     <Button Content="Упаковка" Command="{Binding ShowPackagingCommand}"
                             MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
                     <Button Content="Клиенты" Command="{Binding ShowClientsCommand}"
-                            MinWidth="100" Padding="12,3" />
+                            MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Поступления" Command="{Binding ShowBatchesCommand}"
+                            MinWidth="110" Padding="12,3" />
                 </StackPanel>
             </StackPanel>
         </Border>

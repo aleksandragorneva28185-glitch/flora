@@ -166,6 +166,54 @@ public sealed class EfFlowerBatchRepository : IFlowerBatchRepository
         db.SaveChanges();
         return DeleteResult.Ok();
     }
+
+    public BatchWriteOff WriteOff(long batchId, int quantity, string reason, DateOnly date)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(
+                nameof(quantity), quantity, "Количество списания положительное.");
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new ArgumentException("Причина списания обязательна.", nameof(reason));
+        }
+
+        using FloraDbContext db = _factory.CreateDbContext();
+        FlowerBatch batch = db.FlowerBatches.SingleOrDefault(b => b.Id == batchId)
+            ?? throw new InvalidOperationException($"Партия не найдена: {batchId}.");
+
+        if (quantity > batch.Remaining)
+        {
+            throw new InvalidOperationException(
+                $"Нельзя списать {quantity}: остаток партии {batch.Remaining}.");
+        }
+
+        // Остаток и запись истории сохраняются одним SaveChanges —
+        // одной транзакцией: полусостояния не бывает.
+        batch.Remaining -= quantity;
+        var writeOff = new BatchWriteOff
+        {
+            BatchId = batchId,
+            Quantity = quantity,
+            Reason = reason.Trim(),
+            Date = date,
+        };
+        db.BatchWriteOffs.Add(writeOff);
+        db.SaveChanges();
+        return writeOff;
+    }
+
+    public IReadOnlyList<BatchWriteOff> ListWriteOffs(long? batchId = null)
+    {
+        using FloraDbContext db = _factory.CreateDbContext();
+        return db.BatchWriteOffs
+            .Where(w => batchId == null || w.BatchId == batchId)
+            .OrderByDescending(w => w.Date)
+            .ThenByDescending(w => w.Id)
+            .ToList();
+    }
 }
 
 public sealed class EfPackagingRepository : IPackagingRepository

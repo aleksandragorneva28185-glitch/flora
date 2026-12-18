@@ -62,6 +62,22 @@
 Индексы: `IX_flower_batches_flower_id`, `IX_flower_batches_supplier_id`,
 `ix_flower_batches_expires_on` (отчёт по срокам и уценка).
 
+### batch_write_offs — ручные списания с партий
+
+| Поле | Тип | Ограничения |
+| --- | --- | --- |
+| id | INTEGER | PRIMARY KEY |
+| batch_id | INTEGER | NOT NULL, FK → flower_batches, ON DELETE CASCADE |
+| quantity | INTEGER | NOT NULL, CHECK (> 0): `ck_batch_write_offs_quantity_positive` |
+| reason | TEXT | NOT NULL, причина списания |
+| date | TEXT | NOT NULL, дата списания |
+
+Индекс: `IX_batch_write_offs_batch_id`. Списание — одна операция
+репозитория: уменьшает `flower_batches.remaining` и добавляет строку
+истории; количество больше остатка отклоняется до записи. Нулевой
+остаток не удаляет партию — она остаётся в истории поступлений.
+При удалении партии её списания удаляются каскадом.
+
 ### packaging — упаковка
 
 | Поле | Тип | Ограничения |
@@ -155,7 +171,8 @@
   и внешние ключи; миграция `AddRemainingNotAboveQuantity` добавляет
   CHECK `ck_flower_batches_remaining_not_above_quantity`
   (`remaining <= quantity`) — остаток партии не может превышать
-  поступившее количество.
+  поступившее количество; миграция `AddBatchWriteOffs` добавляет
+  таблицу `batch_write_offs` (история ручных списаний).
 - Применение — `context.Database.Migrate()` при старте приложения;
   повторный запуск ничего не делает.
 
@@ -166,6 +183,7 @@
 | suppliers | `Domain.Supplier` | `EfSupplierRepository` : `ISupplierRepository` |
 | flowers | `Domain.Flower` | `EfFlowerRepository` : `IFlowerRepository` |
 | flower_batches | `Domain.FlowerBatch` | `EfFlowerBatchRepository` : `IFlowerBatchRepository` |
+| batch_write_offs | `Domain.BatchWriteOff` | через `EfFlowerBatchRepository` (`WriteOff`, `ListWriteOffs`) |
 | packaging | `Domain.Packaging` | `EfPackagingRepository` : `IPackagingRepository` |
 | clients | `Domain.Client` | `EfClientRepository` : `IClientRepository` |
 | bouquets | `Domain.Bouquet` | `EfBouquetRepository` : `IBouquetRepository` |

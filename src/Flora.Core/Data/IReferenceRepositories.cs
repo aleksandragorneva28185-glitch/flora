@@ -44,6 +44,16 @@ public interface IFlowerBatchRepository
     void Update(FlowerBatch batch);
 
     DeleteResult Delete(long id);
+
+    /// <summary>
+    /// Списывает quantity штук с партии и пишет запись в историю
+    /// (одной транзакцией). Отказ: количество ≤ 0, партия не найдена,
+    /// количество больше остатка, пустая причина.
+    /// </summary>
+    BatchWriteOff WriteOff(long batchId, int quantity, string reason, DateOnly date);
+
+    /// <summary>История списаний: все или по одной партии (новые сверху).</summary>
+    IReadOnlyList<BatchWriteOff> ListWriteOffs(long? batchId = null);
 }
 
 /// <summary>Упаковка: справочник с ценой.</summary>

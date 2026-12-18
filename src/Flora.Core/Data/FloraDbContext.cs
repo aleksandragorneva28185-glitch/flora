@@ -19,6 +19,8 @@ public sealed class FloraDbContext : DbContext
 
     public DbSet<FlowerBatch> FlowerBatches => Set<FlowerBatch>();
 
+    public DbSet<BatchWriteOff> BatchWriteOffs => Set<BatchWriteOff>();
+
     public DbSet<Packaging> Packagings => Set<Packaging>();
 
     public DbSet<Client> Clients => Set<Client>();

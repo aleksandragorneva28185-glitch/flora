@@ -173,10 +173,31 @@ public class MainViewModelTests
         viewModel.ShowSuppliersCommand.Execute(null);
         viewModel.ShowPackagingCommand.Execute(null);
         viewModel.ShowClientsCommand.Execute(null);
+        viewModel.ShowBatchesCommand.Execute(null);
 
         Assert.Equal(1, _dialogs.FlowersShown);
         Assert.Equal(1, _dialogs.SuppliersShown);
         Assert.Equal(1, _dialogs.PackagingShown);
         Assert.Equal(1, _dialogs.ClientsShown);
+        Assert.Equal(1, _dialogs.BatchesShown);
+    }
+
+    [Fact]
+    public void ShowBatchesCommand_ReloadsAfterDialogCloses()
+    {
+        MainViewModel viewModel = Create();
+        Assert.Empty(viewModel.Batches);
+
+        // Диалог «добавил партию»: после закрытия окна главное обновляется само.
+        _batches.Batches.Add(new FlowerBatch
+        {
+            Id = 1, FlowerId = 1, Quantity = 10, Remaining = 10,
+            ExpiresOn = new DateOnly(2026, 12, 10),
+        });
+
+        viewModel.ShowBatchesCommand.Execute(null);
+
+        Assert.Single(viewModel.Batches);
+        Assert.Equal("Букетов: 0, партий с остатком: 1", viewModel.StatusText);
     }
 }

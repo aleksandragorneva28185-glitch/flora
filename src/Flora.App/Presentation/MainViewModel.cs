@@ -29,10 +29,11 @@ public sealed class MainViewModel : ViewModelBase
         _flowers = flowers;
         _dialogs = dialogs;
         RefreshCommand = new RelayCommand(Reload);
-        ShowFlowersCommand = new RelayCommand(() => _dialogs.ShowFlowers());
-        ShowSuppliersCommand = new RelayCommand(() => _dialogs.ShowSuppliers());
-        ShowPackagingCommand = new RelayCommand(() => _dialogs.ShowPackaging());
-        ShowClientsCommand = new RelayCommand(() => _dialogs.ShowClients());
+        ShowFlowersCommand = new RelayCommand(() => { _dialogs.ShowFlowers(); Reload(); });
+        ShowSuppliersCommand = new RelayCommand(() => { _dialogs.ShowSuppliers(); Reload(); });
+        ShowPackagingCommand = new RelayCommand(() => { _dialogs.ShowPackaging(); Reload(); });
+        ShowClientsCommand = new RelayCommand(() => { _dialogs.ShowClients(); Reload(); });
+        ShowBatchesCommand = new RelayCommand(() => { _dialogs.ShowBatches(); Reload(); });
         Reload();
     }
 
@@ -56,6 +57,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Открыть справочник клиентов.</summary>
     public RelayCommand ShowClientsCommand { get; }
+
+    /// <summary>Открыть окно поступлений (партии, остатки, списание).</summary>
+    public RelayCommand ShowBatchesCommand { get; }
 
     public string StatusText
     {

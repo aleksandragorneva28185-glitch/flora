@@ -1,8 +1,17 @@
 using Flora.App.Presentation;
 using Flora.Core.Data;
 using Flora.Core.Domain;
+using Flora.Core.Time;
 
 namespace Flora.App.Tests;
+
+/// <summary>Фиксированный источник времени для тестов представления.</summary>
+public sealed class FakeClock : IClock
+{
+    public DateTime Now { get; set; } = new(2026, 12, 18, 10, 0, 0);
+
+    public DateTime UtcNow => Now.ToUniversalTime();
+}
 
 /// <summary>Фейки репозиториев и диалогов для тестов представления: без базы и окон.</summary>
 public sealed class FakeFlowerRepository : IFlowerRepository
@@ -200,6 +209,8 @@ public sealed class FakeDialogService : IDialogService
 
     public int ClientsShown { get; private set; }
 
+    public int BatchesShown { get; private set; }
+
     public void ShowFlowers() => FlowersShown++;
 
     public void ShowSuppliers() => SuppliersShown++;
@@ -207,6 +218,8 @@ public sealed class FakeDialogService : IDialogService
     public void ShowPackaging() => PackagingShown++;
 
     public void ShowClients() => ClientsShown++;
+
+    public void ShowBatches() => BatchesShown++;
 }
 
 public sealed class FakeBouquetRepository : IBouquetRepository
@@ -246,6 +259,8 @@ public sealed class FakeFlowerBatchRepository : IFlowerBatchRepository
 {
     public List<FlowerBatch> Batches { get; } = new();
 
+    public List<BatchWriteOff> WriteOffs { get; } = new();
+
     public IReadOnlyList<FlowerBatch> ListAll() =>
         Batches.OrderBy(b => b.ExpiresOn).ThenBy(b => b.Id).ToList();
 
@@ -275,9 +290,53 @@ public sealed class FakeFlowerBatchRepository : IFlowerBatchRepository
         Batches.Add(batch);
     }
 
+    public BatchWriteOff WriteOff(long batchId, int quantity, string reason, DateOnly date)
+    {
+        if (quantity <= 0)
+        {
+            throw new ArgumentOutOfRangeException(nameof(quantity));
+        }
+
+        if (string.IsNullOrWhiteSpace(reason))
+        {
+            throw new ArgumentException("Причина списания обязательна.", nameof(reason));
+        }
+
+        FlowerBatch batch = Batches.SingleOrDefault(b => b.Id == batchId)
+            ?? throw new InvalidOperationException("Партия не найдена.");
+        if (quantity > batch.Remaining)
+        {
+            throw new InvalidOperationException("Нельзя списать больше остатка.");
+        }
+
+        batch.Remaining -= quantity;
+        var writeOff = new BatchWriteOff
+        {
+            Id = WriteOffs.Count == 0 ? 1 : WriteOffs.Max(w => w.Id) + 1,
+            BatchId = batchId,
+            Quantity = quantity,
+            Reason = reason.Trim(),
+            Date = date,
+        };
+        WriteOffs.Add(writeOff);
+        return writeOff;
+    }
+
+    public IReadOnlyList<BatchWriteOff> ListWriteOffs(long? batchId = null) =>
+        WriteOffs
+            .Where(w => batchId is null || w.BatchId == batchId)
+            .OrderByDescending(w => w.Date)
+            .ThenByDescending(w => w.Id)
+            .ToList();
+
     public DeleteResult Delete(long id)
     {
         int removed = Batches.RemoveAll(b => b.Id == id);
+        if (removed > 0)
+        {
+            WriteOffs.RemoveAll(w => w.BatchId == id);
+        }
+
         return removed == 0 ? DeleteResult.NotFound() : DeleteResult.Ok();
     }
 }
