@@ -24,17 +24,20 @@ public class MainDialogsContractTests
         Assert.True(viewModel.ShowPackagingCommand.CanExecute(null));
         Assert.True(viewModel.ShowClientsCommand.CanExecute(null));
         Assert.True(viewModel.ShowBatchesCommand.CanExecute(null));
+        Assert.True(viewModel.ShowBouquetsCommand.CanExecute(null));
 
         viewModel.ShowFlowersCommand.Execute(null);
         viewModel.ShowSuppliersCommand.Execute(null);
         viewModel.ShowPackagingCommand.Execute(null);
         viewModel.ShowClientsCommand.Execute(null);
         viewModel.ShowBatchesCommand.Execute(null);
+        viewModel.ShowBouquetsCommand.Execute(null);
 
         Assert.Equal(1, dialogs.FlowersShown);
         Assert.Equal(1, dialogs.SuppliersShown);
         Assert.Equal(1, dialogs.PackagingShown);
         Assert.Equal(1, dialogs.ClientsShown);
         Assert.Equal(1, dialogs.BatchesShown);
+        Assert.Equal(1, dialogs.BouquetsShown);
     }
 }

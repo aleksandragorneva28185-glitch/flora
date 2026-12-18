@@ -111,6 +111,9 @@
 | note | TEXT | NULL |
 
 Индекс: `ix_bouquets_kind`, `IX_bouquets_packaging_id` (по внешнему ключу).
+У готового букета `price_kopecks` заполнен (цена вручную или по составу);
+у букета «в сборке» — `NULL`: цена рассчитывается по текущим остаткам
+при показе (`BouquetPriceEngine`, `docs/specs/finance-rules.md`, раздел 6).
 
 ### bouquet_items — состав букета
 

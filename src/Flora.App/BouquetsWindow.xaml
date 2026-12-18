@@ -1,0 +1,99 @@
+<Window x:Class="Flora.App.BouquetsWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Букеты" Width="1160" Height="760"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Букеты (каталог)"
+                   FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+
+        <!-- Букет: название, тип, упаковка, цена, примечание -->
+        <Border DockPanel.Dock="Top" Background="#F7F7F7" Padding="8" Margin="0,0,0,6">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditName, UpdateSourceTrigger=PropertyChanged}" Width="210" Margin="0,0,10,0" />
+                    <TextBlock Text="Тип:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding KindOptions}"
+                              SelectedItem="{Binding EditKind}"
+                              DisplayMemberPath="Label" Width="110" Margin="0,0,10,0" />
+                    <TextBlock Text="Упаковка:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding PackagingOptions}"
+                              SelectedItem="{Binding EditPackaging}"
+                              DisplayMemberPath="Name" Width="170" Margin="0,0,10,0" />
+                    <TextBlock Text="Цена:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditPriceText, UpdateSourceTrigger=PropertyChanged}"
+                             IsEnabled="{Binding IsPriceEditable}" Width="90" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="Примечание:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding EditNote, UpdateSourceTrigger=PropertyChanged}" Width="280" Margin="0,0,12,0" />
+                    <Button Content="Цена по составу" Command="{Binding CalcByCompositionCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Новый" Command="{Binding NewCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Добавить" Command="{Binding AddCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Сохранить" Command="{Binding SaveChangesCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Удалить" Command="{Binding DeleteCommand}" Padding="10,2" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <!-- Состав букета -->
+        <Border DockPanel.Dock="Top" Background="#F7F7F7" Padding="8" Margin="0,0,0,6">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Состав букета:" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Margin="0,0,10,0" />
+                    <TextBlock Text="Цветок:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding FlowerOptions}"
+                              SelectedItem="{Binding NewCompositionFlower}"
+                              DisplayMemberPath="Name" Width="170" Margin="0,0,8,0" />
+                    <TextBlock Text="Кол-во:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewCompositionQuantityText, UpdateSourceTrigger=PropertyChanged}"
+                             Width="50" Margin="0,0,8,0" />
+                    <Button Content="В состав" Command="{Binding AddCompositionLineCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Убрать строку" Command="{Binding RemoveCompositionLineCommand}" Padding="10,2" Margin="0,0,12,0" />
+                    <TextBlock Text="{Binding PriceHint}" VerticalAlignment="Center" Foreground="#555" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Composition}"
+                          SelectedItem="{Binding SelectedCompositionLine}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          BorderThickness="0"
+                          Height="110"
+                          Margin="0,6,0,0"
+                          FontSize="13">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Цветок" Binding="{Binding FlowerName}" Width="220" />
+                        <DataGridTextColumn Header="Кол-во" Binding="{Binding Quantity}" Width="70" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ValidationSummary}"
+                   Foreground="#B00020" TextWrapping="Wrap" Margin="0,4,0,0" />
+
+        <!-- Каталог букетов -->
+        <DataGrid ItemsSource="{Binding Bouquets}"
+                  SelectedItem="{Binding SelectedBouquet}"
+                  AutoGenerateColumns="False"
+                  CanUserAddRows="False"
+                  IsReadOnly="True"
+                  HeadersVisibility="Column"
+                  GridLinesVisibility="Horizontal"
+                  BorderThickness="0"
+                  FontSize="13">
+            <DataGrid.Columns>
+                <DataGridTextColumn Header="Название" Binding="{Binding Name}" Width="150" />
+                <DataGridTextColumn Header="Тип" Binding="{Binding KindText}" Width="75" />
+                <DataGridTextColumn Header="Состав" Binding="{Binding CompositionText}" Width="*" />
+                <DataGridTextColumn Header="Упаковка" Binding="{Binding PackagingText}" Width="110" />
+                <DataGridTextColumn Header="Цена" Binding="{Binding PriceText}" Width="95" />
+                <DataGridTextColumn Header="Примечание" Binding="{Binding NoteText}" Width="130" />
+            </DataGrid.Columns>
+        </DataGrid>
+    </DockPanel>
+</Window>

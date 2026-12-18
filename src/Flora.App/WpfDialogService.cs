@@ -17,6 +17,7 @@ public sealed class WpfDialogService : IDialogService
     private readonly IPackagingRepository _packaging;
     private readonly IClientRepository _clients;
     private readonly IFlowerBatchRepository _batches;
+    private readonly IBouquetRepository _bouquets;
     private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
@@ -26,6 +27,7 @@ public sealed class WpfDialogService : IDialogService
         IPackagingRepository packaging,
         IClientRepository clients,
         IFlowerBatchRepository batches,
+        IBouquetRepository bouquets,
         ISettingsRepository settings,
         IClock clock)
     {
@@ -34,6 +36,7 @@ public sealed class WpfDialogService : IDialogService
         _packaging = packaging;
         _clients = clients;
         _batches = batches;
+        _bouquets = bouquets;
         _settings = settings;
         _clock = clock;
     }
@@ -77,6 +80,16 @@ public sealed class WpfDialogService : IDialogService
     public void ShowBatches()
     {
         var window = new BatchesWindow(new BatchesViewModel(_batches, _flowers, _suppliers, _settings, _clock))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowBouquets()
+    {
+        var window = new BouquetsWindow(
+            new BouquetsViewModel(_bouquets, _flowers, _packaging, _batches, _settings, _clock))
         {
             Owner = Application.Current?.MainWindow,
         };

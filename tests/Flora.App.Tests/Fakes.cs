@@ -221,6 +221,8 @@ public sealed class FakeDialogService : IDialogService
 
     public int BatchesShown { get; private set; }
 
+    public int BouquetsShown { get; private set; }
+
     public void ShowFlowers() => FlowersShown++;
 
     public void ShowSuppliers() => SuppliersShown++;
@@ -230,11 +232,16 @@ public sealed class FakeDialogService : IDialogService
     public void ShowClients() => ClientsShown++;
 
     public void ShowBatches() => BatchesShown++;
+
+    public void ShowBouquets() => BouquetsShown++;
 }
 
 public sealed class FakeBouquetRepository : IBouquetRepository
 {
     public List<Bouquet> Bouquets { get; } = new();
+
+    /// <summary>Результат удаления «используемого» букета; по умолчанию — Ok.</summary>
+    public DeleteResult InUseResult { get; set; } = DeleteResult.Ok();
 
     public IReadOnlyList<Bouquet> ListAll() =>
         Bouquets.OrderBy(b => b.Name, StringComparer.Ordinal).ToList();
@@ -260,8 +267,19 @@ public sealed class FakeBouquetRepository : IBouquetRepository
 
     public DeleteResult Delete(long id)
     {
-        int removed = Bouquets.RemoveAll(b => b.Id == id);
-        return removed == 0 ? DeleteResult.NotFound() : DeleteResult.Ok();
+        Bouquet? bouquet = Bouquets.SingleOrDefault(b => b.Id == id);
+        if (bouquet is null)
+        {
+            return DeleteResult.NotFound();
+        }
+
+        if (!InUseResult.Deleted)
+        {
+            return InUseResult;
+        }
+
+        Bouquets.Remove(bouquet);
+        return DeleteResult.Ok();
     }
 }
 

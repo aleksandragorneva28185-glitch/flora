@@ -46,6 +46,7 @@ public sealed class MainViewModel : ViewModelBase
         ShowPackagingCommand = new RelayCommand(() => { _dialogs.ShowPackaging(); Reload(); });
         ShowClientsCommand = new RelayCommand(() => { _dialogs.ShowClients(); Reload(); });
         ShowBatchesCommand = new RelayCommand(() => { _dialogs.ShowBatches(); Reload(); });
+        ShowBouquetsCommand = new RelayCommand(() => { _dialogs.ShowBouquets(); Reload(); });
         Reload();
     }
 
@@ -72,6 +73,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Открыть окно поступлений (партии, остатки, списание).</summary>
     public RelayCommand ShowBatchesCommand { get; }
+
+    /// <summary>Открыть каталог букетов (готовые и в сборке, состав, цена).</summary>
+    public RelayCommand ShowBouquetsCommand { get; }
 
     public string StatusText
     {
@@ -121,11 +125,21 @@ public sealed class MainViewModel : ViewModelBase
         Dictionary<long, Flower> flowers = _flowers.ListAll().ToDictionary(f => f.Id);
         ShelfPolicy policy = ShelfPolicy.From(_settings);
         DateOnly today = DateOnly.FromDateTime(_clock.Now);
+        IReadOnlyList<StockOffer> offers = BouquetPriceEngine.BuildOffers(
+            _batches.ListAll(), flowers, today, policy);
 
         Bouquets.Clear();
         foreach (Bouquet bouquet in _bouquets.ListAll())
         {
-            Bouquets.Add(new BouquetRowViewModel(bouquet));
+            long? price = bouquet.Kind == BouquetKind.Ready
+                ? bouquet.PriceKopecks
+                : bouquet.Items.Count == 0
+                    ? null
+                    : BouquetPriceEngine.CustomPriceKopecks(
+                        bouquet.Items.Select(i => new BouquetLine(i.FlowerId, i.Quantity)).ToList(),
+                        offers,
+                        bouquet.Packaging?.PriceKopecks ?? 0);
+            Bouquets.Add(new BouquetRowViewModel(bouquet, price));
         }
 
         Batches.Clear();

@@ -15,4 +15,6 @@ public interface IDialogService
     void ShowClients();
 
     void ShowBatches();
+
+    void ShowBouquets();
 }

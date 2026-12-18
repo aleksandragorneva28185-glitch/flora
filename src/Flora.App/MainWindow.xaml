@@ -31,6 +31,8 @@
                             MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
                     <Button Content="Клиенты" Command="{Binding ShowClientsCommand}"
                             MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Букеты" Command="{Binding ShowBouquetsCommand}"
+                            MinWidth="100" Padding="12,3" Margin="0,0,8,0" />
                     <Button Content="Поступления" Command="{Binding ShowBatchesCommand}"
                             MinWidth="110" Padding="12,3" />
                 </StackPanel>

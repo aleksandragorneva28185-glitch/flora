@@ -176,12 +176,14 @@ public class MainViewModelTests
         viewModel.ShowPackagingCommand.Execute(null);
         viewModel.ShowClientsCommand.Execute(null);
         viewModel.ShowBatchesCommand.Execute(null);
+        viewModel.ShowBouquetsCommand.Execute(null);
 
         Assert.Equal(1, _dialogs.FlowersShown);
         Assert.Equal(1, _dialogs.SuppliersShown);
         Assert.Equal(1, _dialogs.PackagingShown);
         Assert.Equal(1, _dialogs.ClientsShown);
         Assert.Equal(1, _dialogs.BatchesShown);
+        Assert.Equal(1, _dialogs.BouquetsShown);
     }
 
     [Fact]
