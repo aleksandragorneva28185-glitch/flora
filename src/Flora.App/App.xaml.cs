@@ -82,8 +82,38 @@ public partial class App : Application
         services.AddSingleton<MainWindow>();
         _services = services.BuildServiceProvider();
 
+        if (demo)
+        {
+            // Демо-режим (ФТ-8): пустая демо-база заполняется демо-магазином;
+            // на непустой базе повторный запуск данные не дублирует.
+            try
+            {
+                IDbContextFactory<FloraDbContext> factory =
+                    _services.GetRequiredService<IDbContextFactory<FloraDbContext>>();
+                DateOnly today = DateOnly.FromDateTime(_services.GetRequiredService<IClock>().Now);
+                DemoDataSeeder.SeedIfEmpty(factory, today);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show(
+                    $"Не удалось подготовить демонстрационные данные:\n{paths.DatabasePath}\n\n{ex.Message}",
+                    "Флора",
+                    MessageBoxButton.OK,
+                    MessageBoxImage.Error);
+                _services.Dispose();
+                _services = null;
+                Shutdown(-1);
+                return;
+            }
+        }
+
         MainWindow window = _services.GetRequiredService<MainWindow>();
         MainWindow = window;
+        if (demo)
+        {
+            window.Title += " (демо)";
+        }
+
         window.Show();
     }
 
