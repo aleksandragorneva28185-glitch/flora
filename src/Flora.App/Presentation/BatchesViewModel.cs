@@ -10,14 +10,17 @@ namespace Flora.App.Presentation;
 /// <summary>
 /// Окно поступлений: партии цветов (цветок, поставщик, количество,
 /// дата поступления, срок годности, закупочная цена), ручное списание
-/// с партии с причиной и датой, история списаний.
-/// Срок годности считается от даты поступления и срока хранения цветка.
+/// с партии с причиной и датой, история списаний. Срок годности считается
+/// от даты поступления и срока хранения цветка; дни до завядания, статус
+/// («скоро завянет», «уценка N%», «завял») и цена со скидкой — по
+/// текущей дате и настройкам (ShelfPolicy).
 /// </summary>
 public sealed class BatchesViewModel : ViewModelBase
 {
     private readonly IFlowerBatchRepository _batches;
     private readonly IFlowerRepository _flowers;
     private readonly ISupplierRepository _suppliers;
+    private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
     private BatchItemViewModel? _selectedBatch;
@@ -39,11 +42,13 @@ public sealed class BatchesViewModel : ViewModelBase
         IFlowerBatchRepository batches,
         IFlowerRepository flowers,
         ISupplierRepository suppliers,
+        ISettingsRepository settings,
         IClock clock)
     {
         _batches = batches;
         _flowers = flowers;
         _suppliers = suppliers;
+        _settings = settings;
         _clock = clock;
 
         Batches = new ObservableCollection<BatchItemViewModel>();
@@ -164,7 +169,7 @@ public sealed class BatchesViewModel : ViewModelBase
         FlowerOptions.Clear();
         foreach (Flower flower in _flowers.ListAll())
         {
-            FlowerOptions.Add(new FlowerOption(flower.Id, flower.Name, flower.ShelfLifeDays));
+            FlowerOptions.Add(new FlowerOption(flower.Id, flower.Name, flower.ShelfLifeDays, flower.PriceKopecks));
         }
 
         if (NewFlower is null || !FlowerOptions.Any(o => o.Id == NewFlower.Id))
@@ -185,19 +190,42 @@ public sealed class BatchesViewModel : ViewModelBase
 
         Dictionary<long, string> flowerNames = FlowerOptions.ToDictionary(o => o.Id, o => o.Name);
         Dictionary<long, string> supplierNames = SupplierOptions.ToDictionary(o => o.Id, o => o.Name);
+        Dictionary<long, long> flowerPrices = FlowerOptions.ToDictionary(o => o.Id, o => o.PriceKopecks);
+
+        ShelfPolicy policy = ShelfPolicy.From(_settings);
+        DateOnly today = DateOnly.FromDateTime(_clock.Now);
 
         Batches.Clear();
         foreach (FlowerBatch batch in _batches.ListAll())
         {
+            string flowerName = flowerNames.TryGetValue(batch.FlowerId, out string? foundFlower)
+                ? foundFlower
+                : "—";
+            string supplierName = supplierNames.TryGetValue(batch.SupplierId, out string? foundSupplier)
+                ? foundSupplier
+                : "—";
+            long? price = flowerPrices.TryGetValue(batch.FlowerId, out long foundPrice)
+                ? foundPrice
+                : null;
+
+            BatchShelfState state = DiscountEngine.Evaluate(
+                price ?? 0, batch.ExpiresOn, today, policy);
+            string priceText = price is null || state.IsExpired
+                ? "—"
+                : MoneyText.Format(state.FinalPriceKopecks);
+
             Batches.Add(new BatchItemViewModel(
                 batch.Id,
-                flowerNames.TryGetValue(batch.FlowerId, out string? flowerName) ? flowerName : "—",
-                supplierNames.TryGetValue(batch.SupplierId, out string? supplierName) ? supplierName : "—",
+                flowerName,
+                supplierName,
                 batch.ArrivedOn,
                 batch.ExpiresOn,
+                state.DaysLeft,
+                ShelfStatusText.For(state),
                 batch.Quantity,
                 batch.Remaining,
                 batch.PurchasePriceKopecks,
+                priceText,
                 batch.Note));
         }
 
@@ -357,7 +385,7 @@ public sealed class BatchesViewModel : ViewModelBase
         return trimmed.Length == 0 ? null : trimmed;
     }
 
-    public sealed record FlowerOption(long Id, string Name, int ShelfLifeDays);
+    public sealed record FlowerOption(long Id, string Name, int ShelfLifeDays, long PriceKopecks);
 
     public sealed record SupplierOption(long Id, string Name);
 
@@ -367,9 +395,12 @@ public sealed class BatchesViewModel : ViewModelBase
         string SupplierName,
         DateOnly ArrivedOn,
         DateOnly ExpiresOn,
+        int DaysLeft,
+        string StatusText,
         int Quantity,
         int Remaining,
         long PurchasePriceKopecks,
+        string PriceText,
         string? Note)
     {
         public string ArrivedText => ArrivedOn.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);

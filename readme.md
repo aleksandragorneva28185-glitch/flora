@@ -21,7 +21,7 @@ C# + WPF + MVVM + SQLite, работа полностью локальная.
 | `readme.md` | **Источник истины**: концепция, объём MVP, схема БД, порядок работ, демо-сценарий, сборка |
 | `docs/tz.md` | Техническое задание (ГОСТ 19.201), сдаётся отдельно |
 | `docs/specs/data-model.md` | Спецификация модели данных |
-| `docs/specs/finance-rules.md` | Нормативные правила расчётов: сроки годности, уценка, цены букетов, конструктор (появится к шагу 5 — вместе с самими движками) |
+| `docs/specs/finance-rules.md` | Нормативные правила расчётов: сроки годности, статусы партий, уценка, настройки (реализованы на шаге 5); цены букетов и конструктор — на шагах 6–7 |
 | `docs/log/` | Дневник работы по шагам: задача / что сделано / как проверено / компромиссы |
 | `docs/ai-log/` | Журнал работы с ассистентом: что принёс, что подтвердилось, что исправлено |
 
@@ -168,12 +168,14 @@ settings         (key, value)
 ```powershell
 dotnet build Flora.sln -c Release
 dotnet test Flora.sln -c Release
-src\Flora.App\bin\Release\net10.0-windows\Flora.exe
-src\Flora.App\bin\Release\net10.0-windows\Flora.exe --demo
+src\Flora.App\bin\Release\net8.0-windows\Flora.exe
+src\Flora.App\bin\Release\net8.0-windows\Flora.exe --demo
 ```
 
-Требования: Windows 10/11 x64, .NET 10 SDK (или .NET 10 Desktop Runtime
-для опубликованной сборки). База — `%LOCALAPPDATA%\Flora\flora.db`,
+Требования: Windows 10/11 x64, .NET 8 SDK (или .NET 8 Desktop Runtime
+для опубликованной сборки). Цель — `net8.0` / `net8.0-windows`, C# 12:
+решение собирается и открывается в Visual Studio 2022 без обновлений
+под .NET 10 (переведено на шаге 5). База — `%LOCALAPPDATA%\Flora\flora.db`,
 демо — `flora.demo.db`.
 
 ---
@@ -181,8 +183,9 @@ src\Flora.App\bin\Release\net10.0-windows\Flora.exe --demo
 ## Статус
 
 - **Шаг 0 выполнен**: план, ТЗ (`docs/tz.md`, `docs/tz.docx`), каркас
-  решения — `Flora.sln`, `Flora.Core` (`net10.0`), `Flora.App`
-  (`net10.0-windows`, WPF), `Flora.Core.Tests`; сборка 0/0, 11 тестов.
+  решения — `Flora.sln`, `Flora.Core`, `Flora.App` (WPF), `Flora.Core.Tests`;
+  сборка 0/0, 11 тестов. (На шаге 0 цели были `net10.0` / `net10.0-windows`;
+  на шаге 5 решение переведено на `net8.0` / `net8.0-windows`.)
 - **Шаг 1 выполнен**: домен (9 сущностей), EF Core, миграции
   `InitialCreate` (девять таблиц, индексы, CHECK, внешние ключи)
   и `AddRemainingNotAboveQuantity` (CHECK `remaining <= quantity`),
@@ -231,8 +234,30 @@ src\Flora.App\bin\Release\net10.0-windows\Flora.exe --demo
   архитектурная граница (`Presentation` без WPF, движки без часов,
   привязки `BatchesWindow`), модель поступлений (валидация, списание,
   история, `Reload`), команды главного окна; дефектов не нашли.
-- **Следующий шаг — шаг 5**: сроки годности и уценка — дни до
-  завядания, предупреждения, скидки.
+- **Шаг 5 выполнен**: сроки годности и уценка. Core: `ShelfPolicy`
+  (пороги: `warning_days` 3, `discount_days` 2, `discount_percent` 20;
+  чтение из `settings` с откатом на дефолт при мусоре и выходе
+  за диапазон), `DiscountEngine` (`Evaluate`: дней до завядания, статус
+  «свежий» / «скоро завянет» / «уценка P%» / «завял», цена со скидкой
+  от цены продажи цветка; `PriceWithDiscount` с округлением половины
+  копейки от нуля вверх). App: панель сроков главного окна (колонки
+  «Дней», «Статус», «Цена», сводка «Скоро завянут / уценены / завяли»),
+  окно поступлений (те же колонки по всем партиям), `MainViewModel`
+  и `BatchesViewModel` получают `ISettingsRepository` и `IClock`;
+  `docs/specs/finance-rules.md` (норматив сроков и уценки); сборка
+  `net8.0` / `net8.0-windows` — решение, ТЗ (`docs/tz.md`, `docs/tz.docx`),
+  тесты и команды сборки переведены с .NET 10 на .NET 8 (C# 12, EF Core
+  8.0.34, Test SDK 17.14.2, xunit.runner.visualstudio 2.8.2) — открывается
+  в Visual Studio 2022 без обновлений под .NET 10; сборка 0/0, 492 теста
+  (273 Core + 219 App). Контрактные тесты ассистента (89): `ShelfPolicy`
+  (дефолты, границы, независимый откат полей, чтение из БД),
+  `DiscountEngine` (все ветки, приоритеты, округление, исключения),
+  архитектурная граница (движки без часов, `Presentation` без своей
+  арифметики скидки, привязки `MainWindow` и `BatchesWindow`),
+  `ShelfStatusText`/`BatchRowViewModel`, модели главного окна и окна
+  поступлений (статусы, настройки, `IClock`, неизвестный цветок,
+  нулевой остаток); дефектов не нашли.
+- **Следующий шаг — шаг 6**: букеты — готовые и в сборке, состав, цена.
 - Документация: `docs/tz.md` — техническое задание (разделы 1–8,
   ГОСТ 19.201, с учётом замечаний руководителя по первому проекту);
   `docs/specs/data-model.md` — модель данных (факт).

@@ -46,7 +46,7 @@ public class ArchitectureContractTests
         string csproj = File.ReadAllText(Path.Combine(
             FindRepoRoot(), "tests", "Flora.App.Tests", "Flora.App.Tests.csproj"));
 
-        Assert.Contains("<TargetFramework>net10.0-windows</TargetFramework>", csproj);
+        Assert.Contains("<TargetFramework>net8.0-windows</TargetFramework>", csproj);
 
         var allowed = new HashSet<string>(StringComparer.Ordinal)
         {

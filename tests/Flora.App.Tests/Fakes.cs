@@ -13,6 +13,16 @@ public sealed class FakeClock : IClock
     public DateTime UtcNow => Now.ToUniversalTime();
 }
 
+/// <summary>Настройки в памяти: словарь «ключ — значение».</summary>
+public sealed class FakeSettingsRepository : ISettingsRepository
+{
+    public Dictionary<string, string> Values { get; } = new(StringComparer.Ordinal);
+
+    public string? Get(string key) => Values.TryGetValue(key, out string? value) ? value : null;
+
+    public void Set(string key, string value) => Values[key] = value;
+}
+
 /// <summary>Фейки репозиториев и диалогов для тестов представления: без базы и окон.</summary>
 public sealed class FakeFlowerRepository : IFlowerRepository
 {

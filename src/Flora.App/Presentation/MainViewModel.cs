@@ -1,32 +1,44 @@
 using System.Collections.ObjectModel;
 using Flora.Core.Data;
 using Flora.Core.Domain;
+using Flora.Core.Engines;
+using Flora.Core.Time;
 
 namespace Flora.App.Presentation;
 
 /// <summary>
 /// Главное окно: каталог букетов (готовые и в сборке) и панель сроков
-/// (партии с остатком). Логика — здесь, окно только показывает данные
-/// через привязки. Расчёт сроков и уценка появятся на шаге 5,
-/// конструктор и заказы — на шагах 6–8.
+/// (партии с остатком: дней до завядания, статус, уценка, цена со скидкой).
+/// Логика — здесь, окно только показывает данные через привязки.
+/// Конструктор и заказы появятся на шагах 6–8.
 /// </summary>
 public sealed class MainViewModel : ViewModelBase
 {
     private readonly IBouquetRepository _bouquets;
     private readonly IFlowerBatchRepository _batches;
     private readonly IFlowerRepository _flowers;
+    private readonly ISettingsRepository _settings;
+    private readonly IClock _clock;
     private readonly IDialogService _dialogs;
     private string _statusText = string.Empty;
+    private string _shelfSummary = string.Empty;
+    private int _expiringSoonCount;
+    private int _discountedCount;
+    private int _expiredCount;
 
     public MainViewModel(
         IBouquetRepository bouquets,
         IFlowerBatchRepository batches,
         IFlowerRepository flowers,
+        ISettingsRepository settings,
+        IClock clock,
         IDialogService dialogs)
     {
         _bouquets = bouquets;
         _batches = batches;
         _flowers = flowers;
+        _settings = settings;
+        _clock = clock;
         _dialogs = dialogs;
         RefreshCommand = new RelayCommand(Reload);
         ShowFlowersCommand = new RelayCommand(() => { _dialogs.ShowFlowers(); Reload(); });
@@ -67,6 +79,34 @@ public sealed class MainViewModel : ViewModelBase
         private set => SetProperty(ref _statusText, value);
     }
 
+    /// <summary>Партий со статусом «скоро завянет» (без уценки).</summary>
+    public int ExpiringSoonCount
+    {
+        get => _expiringSoonCount;
+        private set => SetProperty(ref _expiringSoonCount, value);
+    }
+
+    /// <summary>Партий с уценкой.</summary>
+    public int DiscountedCount
+    {
+        get => _discountedCount;
+        private set => SetProperty(ref _discountedCount, value);
+    }
+
+    /// <summary>Партий, у которых срок вышел («завял»).</summary>
+    public int ExpiredCount
+    {
+        get => _expiredCount;
+        private set => SetProperty(ref _expiredCount, value);
+    }
+
+    /// <summary>Сводка панели сроков: «Скоро завянут: N, уценены: K, завяли: E»; пусто без партий.</summary>
+    public string ShelfSummary
+    {
+        get => _shelfSummary;
+        private set => SetProperty(ref _shelfSummary, value);
+    }
+
     public bool HasBouquets => Bouquets.Count > 0;
 
     public bool NoBouquets => !HasBouquets;
@@ -75,10 +115,12 @@ public sealed class MainViewModel : ViewModelBase
 
     public bool NoBatches => !HasBatches;
 
-    /// <summary>Перечитывает каталог и сроки из хранилища.</summary>
+    /// <summary>Перечитывает каталог, сроки и уценку из хранилища.</summary>
     public void Reload()
     {
-        Dictionary<long, string> flowerNames = _flowers.ListAll().ToDictionary(f => f.Id, f => f.Name);
+        Dictionary<long, Flower> flowers = _flowers.ListAll().ToDictionary(f => f.Id);
+        ShelfPolicy policy = ShelfPolicy.From(_settings);
+        DateOnly today = DateOnly.FromDateTime(_clock.Now);
 
         Bouquets.Clear();
         foreach (Bouquet bouquet in _bouquets.ListAll())
@@ -89,14 +131,26 @@ public sealed class MainViewModel : ViewModelBase
         Batches.Clear();
         foreach (FlowerBatch batch in _batches.ListAll().Where(b => b.Remaining > 0))
         {
-            string name = flowerNames.TryGetValue(batch.FlowerId, out string? found) ? found : "—";
-            Batches.Add(new BatchRowViewModel(batch, name));
+            Flower? flower = flowers.GetValueOrDefault(batch.FlowerId);
+            Batches.Add(new BatchRowViewModel(
+                batch,
+                flower?.Name ?? "—",
+                flower?.PriceKopecks,
+                today,
+                policy));
         }
 
         RaisePropertyChanged(nameof(HasBouquets));
         RaisePropertyChanged(nameof(NoBouquets));
         RaisePropertyChanged(nameof(HasBatches));
         RaisePropertyChanged(nameof(NoBatches));
+
+        ExpiringSoonCount = Batches.Count(b => b.Status == ShelfStatus.ExpiringSoon);
+        DiscountedCount = Batches.Count(b => b.Status == ShelfStatus.Discounted);
+        ExpiredCount = Batches.Count(b => b.Status == ShelfStatus.Expired);
+        ShelfSummary = Batches.Count == 0
+            ? string.Empty
+            : $"Скоро завянут: {ExpiringSoonCount}, уценены: {DiscountedCount}, завяли: {ExpiredCount}";
         StatusText = $"Букетов: {Bouquets.Count}, партий с остатком: {Batches.Count}";
     }
 }

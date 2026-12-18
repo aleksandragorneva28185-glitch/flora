@@ -16,7 +16,8 @@ public class MainDialogsContractTests
         var batches = new FakeFlowerBatchRepository();
         var flowers = new FakeFlowerRepository();
         var dialogs = new FakeDialogService();
-        var viewModel = new MainViewModel(bouquets, batches, flowers, dialogs);
+        var viewModel = new MainViewModel(
+            bouquets, batches, flowers, new FakeSettingsRepository(), new FakeClock(), dialogs);
 
         Assert.True(viewModel.ShowFlowersCommand.CanExecute(null));
         Assert.True(viewModel.ShowSuppliersCommand.CanExecute(null));

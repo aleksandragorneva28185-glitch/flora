@@ -13,10 +13,11 @@ public class BatchesViewModelTests
     private readonly FakeFlowerBatchRepository _batches = new();
     private readonly FakeFlowerRepository _flowers = new();
     private readonly FakeSupplierRepository _suppliers = new();
+    private readonly FakeSettingsRepository _settings = new();
     private readonly FakeClock _clock = new() { Now = new DateTime(2026, 12, 18, 10, 0, 0) };
 
     private BatchesViewModel Create() =>
-        new(_batches, _flowers, _suppliers, _clock);
+        new(_batches, _flowers, _suppliers, _settings, _clock);
 
     private void SeedReferences()
     {

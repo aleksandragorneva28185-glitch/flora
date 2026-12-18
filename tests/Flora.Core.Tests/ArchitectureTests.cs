@@ -14,8 +14,8 @@ public class ArchitectureTests
     {
         string csproj = ReadCsproj("src", "Flora.Core", "Flora.Core.csproj");
 
-        Assert.Contains("<TargetFramework>net10.0</TargetFramework>", csproj);
-        Assert.DoesNotContain("net10.0-windows", csproj);
+        Assert.Contains("<TargetFramework>net8.0</TargetFramework>", csproj);
+        Assert.DoesNotContain("net8.0-windows", csproj);
         Assert.DoesNotContain("UseWPF", csproj);
     }
 
@@ -24,7 +24,7 @@ public class ArchitectureTests
     {
         string csproj = ReadCsproj("src", "Flora.App", "Flora.App.csproj");
 
-        Assert.Contains("net10.0-windows", csproj);
+        Assert.Contains("net8.0-windows", csproj);
         Assert.Contains("UseWPF", csproj);
     }
 

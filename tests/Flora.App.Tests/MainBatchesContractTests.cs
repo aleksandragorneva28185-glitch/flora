@@ -39,7 +39,8 @@ public class MainBatchesContractTests
                 PurchasePriceKopecks = 50_00,
             });
         });
-        var viewModel = new MainViewModel(bouquets, batches, flowers, dialogs);
+        var viewModel = new MainViewModel(
+            bouquets, batches, flowers, new FakeSettingsRepository(), new FakeClock(), dialogs);
         Assert.Empty(viewModel.Batches);
 
         Assert.True(viewModel.ShowFlowersCommand.CanExecute(null));
@@ -107,7 +108,8 @@ public class MainBatchesContractTests
                 PurchasePriceKopecks = 70_00,
             });
         });
-        var viewModel = new MainViewModel(bouquets, batches, flowers, dialogs);
+        var viewModel = new MainViewModel(
+            bouquets, batches, flowers, new FakeSettingsRepository(), new FakeClock(), dialogs);
         Assert.Single(viewModel.Batches);
         Assert.Equal(5, viewModel.Batches[0].Remaining);
 
