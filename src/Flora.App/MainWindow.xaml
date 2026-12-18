@@ -36,7 +36,9 @@
                     <Button Content="Поступления" Command="{Binding ShowBatchesCommand}"
                             MinWidth="110" Padding="12,3" Margin="0,0,8,0" />
                     <Button Content="Конструктор" Command="{Binding ShowBuilderCommand}"
-                            MinWidth="110" Padding="12,3" />
+                            MinWidth="110" Padding="12,3" Margin="0,0,8,0" />
+                    <Button Content="Заказы" Command="{Binding ShowOrdersCommand}"
+                            MinWidth="100" Padding="12,3" />
                 </StackPanel>
             </StackPanel>
         </Border>

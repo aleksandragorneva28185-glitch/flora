@@ -16,12 +16,14 @@ public class BuilderViewModelTests
     private readonly FakeBouquetRepository _bouquets = new();
     private readonly FakeFlowerBatchRepository _batches = new();
     private readonly FakeSupplierRepository _suppliers = new();
+    private readonly FakeClientRepository _clients = new();
+    private readonly FakeOrderRepository _orders = new();
     private readonly FakeSettingsRepository _settings = new();
     private readonly FakeClock _clock = new() { Now = new DateTime(2026, 12, 18, 10, 0, 0) };
     private readonly FakeDialogService _dialogs = new();
 
     private BuilderViewModel Create() =>
-        new(_flowers, _packaging, _bouquets, _batches, _settings, _clock);
+        new(_flowers, _packaging, _bouquets, _batches, _clients, _orders, _settings, _clock);
 
     private void Seed()
     {
@@ -369,5 +371,83 @@ public class BuilderViewModelTests
         Assert.Equal(2, _dialogs.BuilderShown);
         Assert.Equal(2, main.Bouquets.Count);
         Assert.Equal("Букетов: 2, партий с остатком: 4", main.StatusText);
+    }
+
+    [Fact]
+    public void PlaceOrder_Valid_SavesCustomBouquetAndNewOrderForClient()
+    {
+        Seed();
+        _clients.Clients.Add(new Client { Id = 1, Name = "Иванова Анна" });
+        BuilderViewModel viewModel = Create();
+        viewModel.Name = "Срочная сборка";
+        AddLine(viewModel, "Роза", "2");
+        viewModel.SelectedClient = viewModel.ClientOptions.Single(c => c.Id == 1);
+        viewModel.OrderReadyOnText = "20.12.2026";
+
+        viewModel.PlaceOrderCommand.Execute(null);
+
+        Assert.Equal(string.Empty, viewModel.ValidationSummary);
+        Assert.Equal(
+            "Заказ №1 оформлен: букет «Срочная сборка» (в сборке), клиент Иванова Анна.",
+            viewModel.SuccessMessage);
+
+        Bouquet bouquet = Assert.Single(_bouquets.Bouquets);
+        Assert.Equal("Срочная сборка", bouquet.Name);
+        Assert.Equal(BouquetKind.Custom, bouquet.Kind);
+        Assert.Null(bouquet.PriceKopecks);
+        Assert.Single(bouquet.Items);
+
+        Order order = Assert.Single(_orders.Orders);
+        Assert.Equal(1, order.ClientId);
+        Assert.Equal(bouquet.Id, order.BouquetId);
+        Assert.Equal(new DateOnly(2026, 12, 18), order.CreatedOn);
+        Assert.Equal(new DateOnly(2026, 12, 20), order.ReadyOn);
+        Assert.Equal(OrderStatus.New, order.Status);
+        Assert.False(order.DeliveryNeeded);
+        Assert.Equal(0, order.DeliveryCostKopecks);
+
+        Assert.Equal(string.Empty, viewModel.Name);
+        Assert.Empty(viewModel.Composition);
+        Assert.Equal("18.12.2026", viewModel.OrderReadyOnText);
+        Assert.Equal("Состав пуст — итог: —", viewModel.PriceSummary);
+    }
+
+    [Fact]
+    public void PlaceOrder_Validation_ClientMissing_ReadyDate()
+    {
+        Seed();
+        BuilderViewModel viewModel = Create();
+        viewModel.Name = "Сборка";
+        AddLine(viewModel, "Роза", "2");
+
+        // Клиентов нет.
+        viewModel.PlaceOrderCommand.Execute(null);
+        Assert.Equal("В справочнике нет клиентов — добавьте клиента.", viewModel.ValidationSummary);
+        Assert.Empty(_orders.Orders);
+
+        // Клиент есть, но срок неверный.
+        _clients.Clients.Add(new Client { Id = 1, Name = "Иванова Анна" });
+        viewModel.Reload();
+        viewModel.SelectedClient = null;
+        viewModel.PlaceOrderCommand.Execute(null);
+        Assert.Equal("Выберите клиента для заказа.", viewModel.ValidationSummary);
+
+        viewModel.SelectedClient = viewModel.ClientOptions[0];
+        viewModel.OrderReadyOnText = "не дата";
+        viewModel.PlaceOrderCommand.Execute(null);
+        Assert.Equal("Срок готовности — дд.мм.гггг, например 20.12.2026.", viewModel.ValidationSummary);
+
+        viewModel.OrderReadyOnText = "17.12.2026";
+        viewModel.PlaceOrderCommand.Execute(null);
+        Assert.Equal("Срок готовности не раньше сегодняшнего дня.", viewModel.ValidationSummary);
+        Assert.Empty(_orders.Orders);
+        Assert.Empty(_bouquets.Bouquets);
+
+        // Ошибки букета срабатывают и при заказе.
+        viewModel.OrderReadyOnText = "20.12.2026";
+        viewModel.Name = "   ";
+        viewModel.PlaceOrderCommand.Execute(null);
+        Assert.Equal("Введите название букета.", viewModel.ValidationSummary);
+        Assert.Empty(_orders.Orders);
     }
 }

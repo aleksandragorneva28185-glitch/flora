@@ -162,6 +162,11 @@ public sealed class EfFlowerBatchRepository : IFlowerBatchRepository
             return DeleteResult.NotFound();
         }
 
+        if (db.OrderStockUses.Any(u => u.BatchId == id))
+        {
+            return DeleteResult.InUse("партия использована в заказах");
+        }
+
         db.FlowerBatches.Remove(batch);
         db.SaveChanges();
         return DeleteResult.Ok();

@@ -1,4 +1,5 @@
 using Flora.Core.Domain;
+using Flora.Core.Engines;
 using Microsoft.EntityFrameworkCore;
 
 namespace Flora.Core.Data;
@@ -149,6 +150,109 @@ public sealed class EfOrderRepository : IOrderRepository
 
         db.SaveChanges();
     }
+
+    public void ChangeStatus(long orderId, OrderStatus newStatus, DateOnly today)
+    {
+        using FloraDbContext db = _factory.CreateDbContext();
+        Order order = db.Orders.SingleOrDefault(o => o.Id == orderId)
+            ?? throw new InvalidOperationException($"Заказ не найден: {orderId}.");
+
+        if (!OrderEngine.CanTransition(order.Status, newStatus))
+        {
+            throw new InvalidOperationException(
+                $"Переход статуса невозможен: {Describe(order.Status)} → {Describe(newStatus)}.");
+        }
+
+        if (newStatus == OrderStatus.Ready)
+        {
+            WriteOffComposition(db, order, today);
+        }
+        else if (newStatus == OrderStatus.Cancelled && order.Status == OrderStatus.Ready)
+        {
+            ReturnComposition(db, order);
+        }
+
+        order.Status = newStatus;
+
+        // Один SaveChanges — одна транзакция: статус, остатки и расход
+        // сохраняются вместе или не меняется ничего.
+        db.SaveChanges();
+    }
+
+    private static void WriteOffComposition(FloraDbContext db, Order order, DateOnly today)
+    {
+        Dictionary<long, int> needs = db.BouquetItems
+            .Where(i => i.BouquetId == order.BouquetId)
+            .ToList()
+            .GroupBy(i => i.FlowerId)
+            .ToDictionary(g => g.Key, g => g.Sum(i => i.Quantity));
+
+        var uses = new List<OrderStockUse>();
+        foreach ((long flowerId, int need) in needs)
+        {
+            int left = need;
+            List<FlowerBatch> batches = db.FlowerBatches
+                .Where(b => b.FlowerId == flowerId && b.Remaining > 0 && b.ExpiresOn >= today)
+                .OrderBy(b => b.ExpiresOn)
+                .ThenBy(b => b.Id)
+                .ToList();
+
+            foreach (FlowerBatch batch in batches)
+            {
+                if (left == 0)
+                {
+                    break;
+                }
+
+                int take = Math.Min(left, batch.Remaining);
+                batch.Remaining -= take;
+                left -= take;
+                uses.Add(new OrderStockUse
+                {
+                    OrderId = order.Id,
+                    BatchId = batch.Id,
+                    Quantity = take,
+                });
+            }
+
+            if (left > 0)
+            {
+                string? flowerName = db.Flowers
+                    .Where(f => f.Id == flowerId)
+                    .Select(f => f.Name)
+                    .FirstOrDefault();
+                throw new InvalidOperationException(
+                    $"Не хватает остатка цветка «{flowerName ?? flowerId.ToString()}»: "
+                    + $"нужно {need}, доступно {need - left}.");
+            }
+        }
+
+        db.OrderStockUses.AddRange(uses);
+    }
+
+    private static void ReturnComposition(FloraDbContext db, Order order)
+    {
+        List<OrderStockUse> uses = db.OrderStockUses
+            .Where(u => u.OrderId == order.Id)
+            .ToList();
+        foreach (OrderStockUse use in uses)
+        {
+            FlowerBatch batch = db.FlowerBatches.Single(b => b.Id == use.BatchId);
+            batch.Remaining += use.Quantity;
+        }
+
+        db.OrderStockUses.RemoveRange(uses);
+    }
+
+    private static string Describe(OrderStatus status) => status switch
+    {
+        OrderStatus.New => "новый",
+        OrderStatus.InProgress => "в сборке",
+        OrderStatus.Ready => "готов",
+        OrderStatus.Delivered => "доставлен",
+        OrderStatus.Cancelled => "отменён",
+        _ => status.ToString(),
+    };
 }
 
 /// <summary>Настройки: чтение и запись ключа.</summary>

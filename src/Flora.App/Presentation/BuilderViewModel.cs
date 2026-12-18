@@ -12,8 +12,8 @@ namespace Flora.App.Presentation;
 /// партии с остатком, сроком и ценой с учётом уценки; состав собирается
 /// строками «цветок — количество» с лимитом по суммарному остатку цветка;
 /// итог = сумма (цена цветка с уценкой × количество) + упаковка —
-/// показывается до сохранения. Сохранение — букет «в сборке»
-/// (оформление заказа — шаг 8). Норматив — finance-rules.md, раздел 6.
+/// показывается до сохранения. Сохранение — букет «в сборке» или сразу
+/// заказ клиенту (ФТ-5.4). Норматив — finance-rules.md, раздел 6.
 /// </summary>
 public sealed class BuilderViewModel : ViewModelBase
 {
@@ -21,6 +21,8 @@ public sealed class BuilderViewModel : ViewModelBase
     private readonly IPackagingRepository _packaging;
     private readonly IBouquetRepository _bouquets;
     private readonly IFlowerBatchRepository _batches;
+    private readonly IClientRepository _clients;
+    private readonly IOrderRepository _orders;
     private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
@@ -38,12 +40,16 @@ public sealed class BuilderViewModel : ViewModelBase
     private string _totalPriceText = string.Empty;
     private string _validationSummary = string.Empty;
     private string _successMessage = string.Empty;
+    private ClientOption? _selectedClient;
+    private string _orderReadyOnText;
 
     public BuilderViewModel(
         IFlowerRepository flowers,
         IPackagingRepository packaging,
         IBouquetRepository bouquets,
         IFlowerBatchRepository batches,
+        IClientRepository clients,
+        IOrderRepository orders,
         ISettingsRepository settings,
         IClock clock)
     {
@@ -51,18 +57,24 @@ public sealed class BuilderViewModel : ViewModelBase
         _packaging = packaging;
         _bouquets = bouquets;
         _batches = batches;
+        _clients = clients;
+        _orders = orders;
         _settings = settings;
         _clock = clock;
+
+        _orderReadyOnText = clock.Now.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
 
         Offers = new ObservableCollection<StockOfferViewModel>();
         FlowerOptions = new ObservableCollection<FlowerOption>();
         PackagingOptions = new ObservableCollection<PackagingOption>();
         Composition = new ObservableCollection<CompositionLineViewModel>();
+        ClientOptions = new ObservableCollection<ClientOption>();
 
         AddLineCommand = new RelayCommand(AddLine);
         RemoveLineCommand = new RelayCommand(RemoveLine, () => SelectedLine is not null);
         SaveCommand = new RelayCommand(Save);
         ClearCommand = new RelayCommand(Clear);
+        PlaceOrderCommand = new RelayCommand(PlaceOrder);
 
         Reload();
     }
@@ -78,6 +90,22 @@ public sealed class BuilderViewModel : ViewModelBase
 
     /// <summary>Состав собираемого букета.</summary>
     public ObservableCollection<CompositionLineViewModel> Composition { get; }
+
+    /// <summary>Клиенты для оформления заказа (ФТ-5.4).</summary>
+    public ObservableCollection<ClientOption> ClientOptions { get; }
+
+    public ClientOption? SelectedClient
+    {
+        get => _selectedClient;
+        set => SetProperty(ref _selectedClient, value);
+    }
+
+    /// <summary>Срок готовности заказа, дд.мм.гггг (по умолчанию сегодня).</summary>
+    public string OrderReadyOnText
+    {
+        get => _orderReadyOnText;
+        set => SetProperty(ref _orderReadyOnText, value);
+    }
 
     public string Name
     {
@@ -162,6 +190,9 @@ public sealed class BuilderViewModel : ViewModelBase
 
     public RelayCommand ClearCommand { get; }
 
+    /// <summary>Оформить заказ клиенту: букет «в сборке» + заказ «новый» (ФТ-5.4).</summary>
+    public RelayCommand PlaceOrderCommand { get; }
+
     public void Reload()
     {
         long? selectedFlowerId = NewFlower?.Id;
@@ -215,6 +246,17 @@ public sealed class BuilderViewModel : ViewModelBase
         SelectedPackaging = selectedPackagingId is long packagingId
             ? PackagingOptions.FirstOrDefault(p => p.Id == packagingId) ?? PackagingOptions[0]
             : PackagingOptions[0];
+
+        long? selectedClientId = SelectedClient?.Id;
+        ClientOptions.Clear();
+        foreach (Client client in _clients.ListAll())
+        {
+            ClientOptions.Add(new ClientOption(client.Id, client.Name));
+        }
+
+        SelectedClient = selectedClientId is long clientId
+            ? ClientOptions.FirstOrDefault(c => c.Id == clientId) ?? ClientOptions.FirstOrDefault()
+            : ClientOptions.FirstOrDefault();
 
         UpdatePrices();
     }
@@ -272,45 +314,14 @@ public sealed class BuilderViewModel : ViewModelBase
 
     private void Save()
     {
-        string name = Name.Trim();
-        if (name.Length == 0)
+        if (!TryBuildBouquet(out Bouquet? bouquet))
         {
-            ValidationSummary = "Введите название букета.";
-            return;
-        }
-
-        if (_bouquets.ListAll().Any(b =>
-                string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)))
-        {
-            ValidationSummary = $"Букет «{name}» уже есть в каталоге.";
-            return;
-        }
-
-        if (Composition.Count == 0)
-        {
-            ValidationSummary = "Добавьте хотя бы один цветок в состав.";
-            return;
-        }
-
-        if (BouquetPriceEngine.CustomPriceKopecks(Lines(), _offers, PackagingPrice()) is null)
-        {
-            ValidationSummary = "Не хватает цветов на остатках — измените состав.";
             return;
         }
 
         try
         {
-            _bouquets.Add(new Bouquet
-            {
-                Name = name,
-                Kind = BouquetKind.Custom,
-                PackagingId = SelectedPackaging?.Id,
-                PriceKopecks = null,
-                Note = Normalize(Note),
-                Items = Composition
-                    .Select(c => new BouquetItem { FlowerId = c.FlowerId, Quantity = c.Quantity })
-                    .ToList(),
-            });
+            _bouquets.Add(bouquet!);
         }
         catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
         {
@@ -318,8 +329,113 @@ public sealed class BuilderViewModel : ViewModelBase
             return;
         }
 
+        CompleteSuccess($"Букет «{bouquet!.Name}» сохранён в каталоге как «в сборке».");
+    }
+
+    private void PlaceOrder()
+    {
+        if (SelectedClient is null)
+        {
+            ValidationSummary = ClientOptions.Count == 0
+                ? "В справочнике нет клиентов — добавьте клиента."
+                : "Выберите клиента для заказа.";
+            return;
+        }
+
+        if (!DateOnly.TryParseExact(
+                OrderReadyOnText.Trim(),
+                "dd.MM.yyyy",
+                CultureInfo.InvariantCulture,
+                DateTimeStyles.None,
+                out DateOnly readyOn))
+        {
+            ValidationSummary = "Срок готовности — дд.мм.гггг, например 20.12.2026.";
+            return;
+        }
+
+        DateOnly today = DateOnly.FromDateTime(_clock.Now);
+        if (readyOn < today)
+        {
+            ValidationSummary = "Срок готовности не раньше сегодняшнего дня.";
+            return;
+        }
+
+        if (!TryBuildBouquet(out Bouquet? bouquet))
+        {
+            return;
+        }
+
+        try
+        {
+            long bouquetId = _bouquets.Add(bouquet!);
+            var order = new Order
+            {
+                ClientId = SelectedClient.Id,
+                BouquetId = bouquetId,
+                CreatedOn = today,
+                ReadyOn = readyOn,
+                Status = OrderStatus.New,
+                DeliveryNeeded = false,
+                DeliveryCostKopecks = 0,
+            };
+            _orders.Add(order);
+            CompleteSuccess(
+                $"Заказ №{order.Id} оформлен: букет «{bouquet!.Name}» (в сборке), клиент {SelectedClient.Name}.");
+            OrderReadyOnText = today.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
+        }
+        catch (Exception ex) when (ex is InvalidOperationException or ArgumentException)
+        {
+            ValidationSummary = ex.Message;
+        }
+    }
+
+    private bool TryBuildBouquet(out Bouquet? bouquet)
+    {
+        bouquet = null;
+        string name = Name.Trim();
+        if (name.Length == 0)
+        {
+            ValidationSummary = "Введите название букета.";
+            return false;
+        }
+
+        if (_bouquets.ListAll().Any(b =>
+                string.Equals(b.Name, name, StringComparison.OrdinalIgnoreCase)))
+        {
+            ValidationSummary = $"Букет «{name}» уже есть в каталоге.";
+            return false;
+        }
+
+        if (Composition.Count == 0)
+        {
+            ValidationSummary = "Добавьте хотя бы один цветок в состав.";
+            return false;
+        }
+
+        if (BouquetPriceEngine.CustomPriceKopecks(Lines(), _offers, PackagingPrice()) is null)
+        {
+            ValidationSummary = "Не хватает цветов на остатках — измените состав.";
+            return false;
+        }
+
+        bouquet = new Bouquet
+        {
+            Name = name,
+            Kind = BouquetKind.Custom,
+            PackagingId = SelectedPackaging?.Id,
+            PriceKopecks = null,
+            Note = Normalize(Note),
+            Items = Composition
+                .Select(c => new BouquetItem { FlowerId = c.FlowerId, Quantity = c.Quantity })
+                .ToList(),
+        };
+        return true;
+    }
+
+    private void CompleteSuccess(string message)
+    {
         ValidationSummary = string.Empty;
-        SuccessMessage = $"Букет «{name}» сохранён в каталоге как «в сборке».";
+        SuccessMessage = message;
         Name = string.Empty;
         Note = string.Empty;
         Composition.Clear();
@@ -396,4 +512,6 @@ public sealed class BuilderViewModel : ViewModelBase
     public sealed record PackagingOption(long? Id, string Name, long PriceKopecks);
 
     public sealed record CompositionLineViewModel(long FlowerId, string FlowerName, int Quantity);
+
+    public sealed record ClientOption(long Id, string Name);
 }

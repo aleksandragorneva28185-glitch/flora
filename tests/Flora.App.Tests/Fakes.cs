@@ -225,6 +225,8 @@ public sealed class FakeDialogService : IDialogService
 
     public int BuilderShown { get; private set; }
 
+    public int OrdersShown { get; private set; }
+
     public void ShowFlowers() => FlowersShown++;
 
     public void ShowSuppliers() => SuppliersShown++;
@@ -238,6 +240,56 @@ public sealed class FakeDialogService : IDialogService
     public void ShowBouquets() => BouquetsShown++;
 
     public void ShowBuilder() => BuilderShown++;
+
+    public void ShowOrders() => OrdersShown++;
+}
+
+/// <summary>Заказы в памяти: смена статуса по цепочке (без списания остатков).</summary>
+public sealed class FakeOrderRepository : IOrderRepository
+{
+    public List<Order> Orders { get; } = new();
+
+    /// <summary>Если задано — ChangeStatus бросает это сообщение (эмуляция отказа).</summary>
+    public string? ChangeStatusError { get; set; }
+
+    public IReadOnlyList<Order> ListAll() =>
+        Orders.OrderBy(o => o.ReadyOn).ThenBy(o => o.Id).ToList();
+
+    public Order? GetById(long id) => Orders.SingleOrDefault(o => o.Id == id);
+
+    public long Add(Order order)
+    {
+        if (order.Id == 0)
+        {
+            order.Id = Orders.Count == 0 ? 1 : Orders.Max(o => o.Id) + 1;
+        }
+
+        Orders.Add(order);
+        return order.Id;
+    }
+
+    public void Update(Order order)
+    {
+        Orders.RemoveAll(o => o.Id == order.Id);
+        Orders.Add(order);
+    }
+
+    public void ChangeStatus(long orderId, OrderStatus newStatus, DateOnly today)
+    {
+        if (ChangeStatusError is not null)
+        {
+            throw new InvalidOperationException(ChangeStatusError);
+        }
+
+        Order order = Orders.SingleOrDefault(o => o.Id == orderId)
+            ?? throw new InvalidOperationException($"Заказ не найден: {orderId}.");
+        if (!Flora.Core.Engines.OrderEngine.CanTransition(order.Status, newStatus))
+        {
+            throw new InvalidOperationException("Переход статуса невозможен.");
+        }
+
+        order.Status = newStatus;
+    }
 }
 
 public sealed class FakeBouquetRepository : IBouquetRepository

@@ -147,6 +147,21 @@
 
 Индексы: `IX_orders_client_id`, `IX_orders_bouquet_id`, `ix_orders_status`.
 
+### order_stock_uses — расход состава заказа по партиям
+
+| Поле | Тип | Ограничения |
+| --- | --- | --- |
+| id | INTEGER | PRIMARY KEY |
+| order_id | INTEGER | NOT NULL, FK → orders, ON DELETE CASCADE |
+| batch_id | INTEGER | NOT NULL, FK → flower_batches, ON DELETE RESTRICT |
+| quantity | INTEGER | NOT NULL, CHECK (> 0): `ck_order_stock_uses_quantity_positive` |
+
+Индексы: `IX_order_stock_uses_order_id`, `IX_order_stock_uses_batch_id`.
+Строки пишутся при переводе заказа в «готов» (списание состава
+с партий); при отмене из «готов» списанное возвращается на те же
+партии, строки удаляются. Партия с расходом в заказах не удаляется
+(`DeleteResult.InUse`); при удалении заказа строки уходят каскадом.
+
 ### settings — настройки
 
 | Поле | Тип | Ограничения |
@@ -175,7 +190,9 @@
   CHECK `ck_flower_batches_remaining_not_above_quantity`
   (`remaining <= quantity`) — остаток партии не может превышать
   поступившее количество; миграция `AddBatchWriteOffs` добавляет
-  таблицу `batch_write_offs` (история ручных списаний).
+  таблицу `batch_write_offs` (история ручных списаний); миграция
+  `AddOrderStockUses` добавляет таблицу `order_stock_uses` (расход
+  состава заказа по партиям).
 - Применение — `context.Database.Migrate()` при старте приложения;
   повторный запуск ничего не делает.
 
@@ -187,6 +204,7 @@
 | flowers | `Domain.Flower` | `EfFlowerRepository` : `IFlowerRepository` |
 | flower_batches | `Domain.FlowerBatch` | `EfFlowerBatchRepository` : `IFlowerBatchRepository` |
 | batch_write_offs | `Domain.BatchWriteOff` | через `EfFlowerBatchRepository` (`WriteOff`, `ListWriteOffs`) |
+| order_stock_uses | `Domain.OrderStockUse` | через `EfOrderRepository` (`ChangeStatus`) |
 | packaging | `Domain.Packaging` | `EfPackagingRepository` : `IPackagingRepository` |
 | clients | `Domain.Client` | `EfClientRepository` : `IClientRepository` |
 | bouquets | `Domain.Bouquet` | `EfBouquetRepository` : `IBouquetRepository` |

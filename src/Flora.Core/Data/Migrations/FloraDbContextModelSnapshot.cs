@@ -15,7 +15,7 @@ namespace Flora.Core.Data.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.14");
+            modelBuilder.HasAnnotation("ProductVersion", "8.0.34");
 
             modelBuilder.Entity("Flora.Core.Domain.BatchWriteOff", b =>
                 {
@@ -314,6 +314,37 @@ namespace Flora.Core.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("Flora.Core.Domain.OrderStockUse", b =>
+                {
+                    b.Property<long>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("id");
+
+                    b.Property<long>("BatchId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("batch_id");
+
+                    b.Property<long>("OrderId")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("order_id");
+
+                    b.Property<int>("Quantity")
+                        .HasColumnType("INTEGER")
+                        .HasColumnName("quantity");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("BatchId");
+
+                    b.HasIndex("OrderId");
+
+                    b.ToTable("order_stock_uses", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_order_stock_uses_quantity_positive", "quantity > 0");
+                        });
+                });
+
             modelBuilder.Entity("Flora.Core.Domain.Packaging", b =>
                 {
                     b.Property<long>("Id")
@@ -473,6 +504,25 @@ namespace Flora.Core.Data.Migrations
                     b.Navigation("Bouquet");
 
                     b.Navigation("Client");
+                });
+
+            modelBuilder.Entity("Flora.Core.Domain.OrderStockUse", b =>
+                {
+                    b.HasOne("Flora.Core.Domain.FlowerBatch", "Batch")
+                        .WithMany()
+                        .HasForeignKey("BatchId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired();
+
+                    b.HasOne("Flora.Core.Domain.Order", "Order")
+                        .WithMany()
+                        .HasForeignKey("OrderId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
+                    b.Navigation("Batch");
+
+                    b.Navigation("Order");
                 });
 
             modelBuilder.Entity("Flora.Core.Domain.Packaging", b =>

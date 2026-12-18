@@ -19,4 +19,6 @@ public interface IDialogService
     void ShowBouquets();
 
     void ShowBuilder();
+
+    void ShowOrders();
 }

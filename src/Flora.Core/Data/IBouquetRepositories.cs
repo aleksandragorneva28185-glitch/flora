@@ -26,6 +26,15 @@ public interface IOrderRepository
     long Add(Order order);
 
     void Update(Order order);
+
+    /// <summary>
+    /// Меняет статус заказа по цепочке (OrderEngine.CanTransition).
+    /// При переводе в «готов» состав букета списывается с остатков партий
+    /// (не завядшие, сначала истекающие; расход пишется в order_stock_uses);
+    /// при отмене из «готов» списанное возвращается на те же партии.
+    /// Отказ — InvalidOperationException, ничего не меняется.
+    /// </summary>
+    void ChangeStatus(long orderId, OrderStatus newStatus, DateOnly today);
 }
 
 /// <summary>Настройки: ключ — значение.</summary>

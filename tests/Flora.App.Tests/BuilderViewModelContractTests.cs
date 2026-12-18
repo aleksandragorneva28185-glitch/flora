@@ -15,11 +15,13 @@ public class BuilderViewModelContractTests
     private readonly FakePackagingRepository _packaging = new();
     private readonly FakeBouquetRepository _bouquets = new();
     private readonly FakeFlowerBatchRepository _batches = new();
+    private readonly FakeClientRepository _clients = new();
+    private readonly FakeOrderRepository _orders = new();
     private readonly FakeSettingsRepository _settings = new();
     private readonly FakeClock _clock = new() { Now = new DateTime(2026, 12, 18, 10, 0, 0) };
 
     private BuilderViewModel Create() =>
-        new(_flowers, _packaging, _bouquets, _batches, _settings, _clock);
+        new(_flowers, _packaging, _bouquets, _batches, _clients, _orders, _settings, _clock);
 
     private void Seed()
     {

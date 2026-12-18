@@ -31,6 +31,8 @@ public sealed class FloraDbContext : DbContext
 
     public DbSet<Order> Orders => Set<Order>();
 
+    public DbSet<OrderStockUse> OrderStockUses => Set<OrderStockUse>();
+
     public DbSet<Setting> Settings => Set<Setting>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder) =>

@@ -1,7 +1,7 @@
 <Window x:Class="Flora.App.BuilderWindow"
         xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        Title="Конструктор букета" Width="980" Height="690"
+        Title="Конструктор букета" Width="980" Height="730"
         WindowStartupLocation="CenterOwner">
     <DockPanel Margin="10">
         <TextBlock DockPanel.Dock="Top" Text="Конструктор букета из имеющихся цветов"
@@ -78,6 +78,17 @@
                                VerticalAlignment="Center" Margin="0,0,12,0" />
                     <Button Content="Очистить" Command="{Binding ClearCommand}" Padding="10,2" Margin="0,0,6,0" />
                     <Button Content="Сохранить как «в сборке»" Command="{Binding SaveCommand}" Padding="10,2" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,8,0,0">
+                    <TextBlock Text="Оформить заказ:" VerticalAlignment="Center"
+                               FontWeight="SemiBold" Margin="0,0,8,0" />
+                    <TextBlock Text="Клиент:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding ClientOptions}"
+                              SelectedItem="{Binding SelectedClient}"
+                              DisplayMemberPath="Name" Width="190" Margin="0,0,10,0" />
+                    <TextBlock Text="Срок готовности:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding OrderReadyOnText, UpdateSourceTrigger=PropertyChanged}" Width="85" Margin="0,0,10,0" />
+                    <Button Content="Оформить заказ" Command="{Binding PlaceOrderCommand}" Padding="10,2" />
                 </StackPanel>
             </StackPanel>
         </Border>

@@ -18,6 +18,7 @@ public sealed class WpfDialogService : IDialogService
     private readonly IClientRepository _clients;
     private readonly IFlowerBatchRepository _batches;
     private readonly IBouquetRepository _bouquets;
+    private readonly IOrderRepository _orders;
     private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
@@ -28,6 +29,7 @@ public sealed class WpfDialogService : IDialogService
         IClientRepository clients,
         IFlowerBatchRepository batches,
         IBouquetRepository bouquets,
+        IOrderRepository orders,
         ISettingsRepository settings,
         IClock clock)
     {
@@ -37,6 +39,7 @@ public sealed class WpfDialogService : IDialogService
         _clients = clients;
         _batches = batches;
         _bouquets = bouquets;
+        _orders = orders;
         _settings = settings;
         _clock = clock;
     }
@@ -99,7 +102,18 @@ public sealed class WpfDialogService : IDialogService
     public void ShowBuilder()
     {
         var window = new BuilderWindow(
-            new BuilderViewModel(_flowers, _packaging, _bouquets, _batches, _settings, _clock))
+            new BuilderViewModel(
+                _flowers, _packaging, _bouquets, _batches, _clients, _orders, _settings, _clock))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowOrders()
+    {
+        var window = new OrdersWindow(
+            new OrdersViewModel(_orders, _clients, _bouquets, _batches, _flowers, _settings, _clock))
         {
             Owner = Application.Current?.MainWindow,
         };
