@@ -242,6 +242,30 @@ public class BouquetPriceEngineTests
     // --- BuildOffers ---
 
     [Fact]
+    public void AvailableByFlower_SumsRemainingPerFlower_AndSkipsZero()
+    {
+        var offers = new[]
+        {
+            Offer(1, 1, 5, new DateOnly(2026, 12, 19), 120_00),
+            Offer(2, 1, 10, new DateOnly(2026, 12, 25), 150_00),
+            Offer(3, 2, 7, new DateOnly(2026, 12, 25), 80_00),
+            Offer(4, 2, 0, new DateOnly(2026, 12, 19), 60_00),
+        };
+
+        IReadOnlyDictionary<long, int> available = BouquetPriceEngine.AvailableByFlower(offers);
+
+        Assert.Equal(15, available[1]);
+        Assert.Equal(7, available[2]);
+        Assert.Empty(BouquetPriceEngine.AvailableByFlower(Array.Empty<StockOffer>()));
+    }
+
+    [Fact]
+    public void AvailableByFlower_NullOffers_Throw()
+    {
+        Assert.Throws<ArgumentNullException>(() => BouquetPriceEngine.AvailableByFlower(null!));
+    }
+
+    [Fact]
     public void BuildOffers_KeepsOnlyPositiveNotExpiredBatchesOfKnownFlowers()
     {
         // Сегодня 18.12.2026: партия 19.12 — дней 2 (уценка 20 % → 120,00),

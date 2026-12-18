@@ -223,6 +223,8 @@ public sealed class FakeDialogService : IDialogService
 
     public int BouquetsShown { get; private set; }
 
+    public int BuilderShown { get; private set; }
+
     public void ShowFlowers() => FlowersShown++;
 
     public void ShowSuppliers() => SuppliersShown++;
@@ -234,6 +236,8 @@ public sealed class FakeDialogService : IDialogService
     public void ShowBatches() => BatchesShown++;
 
     public void ShowBouquets() => BouquetsShown++;
+
+    public void ShowBuilder() => BuilderShown++;
 }
 
 public sealed class FakeBouquetRepository : IBouquetRepository

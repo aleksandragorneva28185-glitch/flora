@@ -25,6 +25,7 @@ public class MainDialogsContractTests
         Assert.True(viewModel.ShowClientsCommand.CanExecute(null));
         Assert.True(viewModel.ShowBatchesCommand.CanExecute(null));
         Assert.True(viewModel.ShowBouquetsCommand.CanExecute(null));
+        Assert.True(viewModel.ShowBuilderCommand.CanExecute(null));
 
         viewModel.ShowFlowersCommand.Execute(null);
         viewModel.ShowSuppliersCommand.Execute(null);
@@ -32,6 +33,7 @@ public class MainDialogsContractTests
         viewModel.ShowClientsCommand.Execute(null);
         viewModel.ShowBatchesCommand.Execute(null);
         viewModel.ShowBouquetsCommand.Execute(null);
+        viewModel.ShowBuilderCommand.Execute(null);
 
         Assert.Equal(1, dialogs.FlowersShown);
         Assert.Equal(1, dialogs.SuppliersShown);
@@ -39,5 +41,6 @@ public class MainDialogsContractTests
         Assert.Equal(1, dialogs.ClientsShown);
         Assert.Equal(1, dialogs.BatchesShown);
         Assert.Equal(1, dialogs.BouquetsShown);
+        Assert.Equal(1, dialogs.BuilderShown);
     }
 }

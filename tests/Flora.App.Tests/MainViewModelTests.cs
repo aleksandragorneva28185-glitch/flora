@@ -177,6 +177,7 @@ public class MainViewModelTests
         viewModel.ShowClientsCommand.Execute(null);
         viewModel.ShowBatchesCommand.Execute(null);
         viewModel.ShowBouquetsCommand.Execute(null);
+        viewModel.ShowBuilderCommand.Execute(null);
 
         Assert.Equal(1, _dialogs.FlowersShown);
         Assert.Equal(1, _dialogs.SuppliersShown);
@@ -184,6 +185,7 @@ public class MainViewModelTests
         Assert.Equal(1, _dialogs.ClientsShown);
         Assert.Equal(1, _dialogs.BatchesShown);
         Assert.Equal(1, _dialogs.BouquetsShown);
+        Assert.Equal(1, _dialogs.BuilderShown);
     }
 
     [Fact]

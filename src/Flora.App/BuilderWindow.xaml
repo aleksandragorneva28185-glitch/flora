@@ -1,0 +1,90 @@
+<Window x:Class="Flora.App.BuilderWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="Конструктор букета" Width="980" Height="690"
+        WindowStartupLocation="CenterOwner">
+    <DockPanel Margin="10">
+        <TextBlock DockPanel.Dock="Top" Text="Конструктор букета из имеющихся цветов"
+                   FontSize="15" FontWeight="SemiBold" Margin="0,0,0,6" />
+
+        <!-- Доступные цветы на складе -->
+        <Border DockPanel.Dock="Top" Background="#F7F7F7" Padding="8" Margin="0,0,0,6">
+            <StackPanel>
+                <TextBlock Text="Доступные цветы на складе (партии с остатком, цена с учётом уценки)"
+                           FontWeight="SemiBold" Margin="0,0,0,4" />
+                <DataGrid ItemsSource="{Binding Offers}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          BorderThickness="0"
+                          Height="150"
+                          FontSize="13">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Цветок" Binding="{Binding FlowerName}" Width="160" />
+                        <DataGridTextColumn Header="Годен до" Binding="{Binding ExpiresText}" Width="95" />
+                        <DataGridTextColumn Header="Дней" Binding="{Binding DaysLeft}" Width="55" />
+                        <DataGridTextColumn Header="Статус" Binding="{Binding StatusText}" Width="110" />
+                        <DataGridTextColumn Header="Остаток" Binding="{Binding Remaining}" Width="75" />
+                        <DataGridTextColumn Header="Цена" Binding="{Binding PriceText}" Width="100" />
+                    </DataGrid.Columns>
+                </DataGrid>
+            </StackPanel>
+        </Border>
+
+        <!-- Сборка букета -->
+        <Border DockPanel.Dock="Top" Background="#F7F7F7" Padding="8">
+            <StackPanel>
+                <StackPanel Orientation="Horizontal">
+                    <TextBlock Text="Название:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding Name, UpdateSourceTrigger=PropertyChanged}" Width="200" Margin="0,0,10,0" />
+                    <TextBlock Text="Примечание:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding Note, UpdateSourceTrigger=PropertyChanged}" Width="220" Margin="0,0,10,0" />
+                    <TextBlock Text="Упаковка:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding PackagingOptions}"
+                              SelectedItem="{Binding SelectedPackaging}"
+                              DisplayMemberPath="Name" Width="160" />
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Margin="0,4,0,0">
+                    <TextBlock Text="Цветок:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <ComboBox ItemsSource="{Binding FlowerOptions}"
+                              SelectedItem="{Binding NewFlower}"
+                              DisplayMemberPath="Name" Width="180" Margin="0,0,10,0" />
+                    <TextBlock Text="Кол-во:" VerticalAlignment="Center" Margin="0,0,4,0" />
+                    <TextBox Text="{Binding NewQuantityText, UpdateSourceTrigger=PropertyChanged}" Width="50" Margin="0,0,8,0" />
+                    <Button Content="В состав" Command="{Binding AddLineCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Убрать строку" Command="{Binding RemoveLineCommand}" Padding="10,2" />
+                </StackPanel>
+                <DataGrid ItemsSource="{Binding Composition}"
+                          SelectedItem="{Binding SelectedLine}"
+                          AutoGenerateColumns="False"
+                          CanUserAddRows="False"
+                          IsReadOnly="True"
+                          HeadersVisibility="Column"
+                          GridLinesVisibility="Horizontal"
+                          BorderThickness="0"
+                          Height="100"
+                          Margin="0,6,0,0"
+                          FontSize="13">
+                    <DataGrid.Columns>
+                        <DataGridTextColumn Header="Цветок" Binding="{Binding FlowerName}" Width="260" />
+                        <DataGridTextColumn Header="Кол-во" Binding="{Binding Quantity}" Width="80" />
+                    </DataGrid.Columns>
+                </DataGrid>
+                <StackPanel Orientation="Horizontal" Margin="0,6,0,0">
+                    <TextBlock Text="{Binding PriceSummary}" VerticalAlignment="Center" Margin="0,0,10,0" Foreground="#555" />
+                    <TextBlock Text="{Binding TotalPriceText}" FontSize="15" FontWeight="SemiBold"
+                               VerticalAlignment="Center" Margin="0,0,12,0" />
+                    <Button Content="Очистить" Command="{Binding ClearCommand}" Padding="10,2" Margin="0,0,6,0" />
+                    <Button Content="Сохранить как «в сборке»" Command="{Binding SaveCommand}" Padding="10,2" />
+                </StackPanel>
+            </StackPanel>
+        </Border>
+
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding ValidationSummary}"
+                   Foreground="#B00020" TextWrapping="Wrap" Margin="0,4,0,0" />
+        <TextBlock DockPanel.Dock="Bottom" Text="{Binding SuccessMessage}"
+                   Foreground="#1B6E2A" TextWrapping="Wrap" Margin="0,4,0,0" />
+    </DockPanel>
+</Window>

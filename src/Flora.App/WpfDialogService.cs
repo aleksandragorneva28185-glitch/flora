@@ -95,4 +95,14 @@ public sealed class WpfDialogService : IDialogService
         };
         window.ShowDialog();
     }
+
+    public void ShowBuilder()
+    {
+        var window = new BuilderWindow(
+            new BuilderViewModel(_flowers, _packaging, _bouquets, _batches, _settings, _clock))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
 }

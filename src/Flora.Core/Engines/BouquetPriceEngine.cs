@@ -126,6 +126,30 @@ public static class BouquetPriceEngine
     }
 
     /// <summary>
+    /// Суммарный остаток по цветку из предложений склада: лимит количества
+    /// в конструкторе (ФТ-5.2). Нулевые и отрицательные остатки не входят.
+    /// </summary>
+    public static IReadOnlyDictionary<long, int> AvailableByFlower(IReadOnlyList<StockOffer> offers)
+    {
+        ArgumentNullException.ThrowIfNull(offers);
+
+        var result = new Dictionary<long, int>();
+        foreach (StockOffer offer in offers)
+        {
+            if (offer.Remaining <= 0)
+            {
+                continue;
+            }
+
+            result[offer.FlowerId] = result.TryGetValue(offer.FlowerId, out int current)
+                ? current + offer.Remaining
+                : offer.Remaining;
+        }
+
+        return result;
+    }
+
+    /// <summary>
     /// Предложения со склада на дату: партии с остатком больше нуля
     /// и не завядшие (дней до завядания больше нуля); цена штуки — цена
     /// продажи цветка с уценкой по сроку партии. Партии цветка, которого

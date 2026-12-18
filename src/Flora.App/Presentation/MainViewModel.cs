@@ -47,6 +47,7 @@ public sealed class MainViewModel : ViewModelBase
         ShowClientsCommand = new RelayCommand(() => { _dialogs.ShowClients(); Reload(); });
         ShowBatchesCommand = new RelayCommand(() => { _dialogs.ShowBatches(); Reload(); });
         ShowBouquetsCommand = new RelayCommand(() => { _dialogs.ShowBouquets(); Reload(); });
+        ShowBuilderCommand = new RelayCommand(() => { _dialogs.ShowBuilder(); Reload(); });
         Reload();
     }
 
@@ -76,6 +77,9 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Открыть каталог букетов (готовые и в сборке, состав, цена).</summary>
     public RelayCommand ShowBouquetsCommand { get; }
+
+    /// <summary>Открыть конструктор букета из остатков.</summary>
+    public RelayCommand ShowBuilderCommand { get; }
 
     public string StatusText
     {

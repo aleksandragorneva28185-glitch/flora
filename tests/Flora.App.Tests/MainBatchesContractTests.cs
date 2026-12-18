@@ -142,6 +142,8 @@ public class MainBatchesContractTests
 
         public int BouquetsShown { get; private set; }
 
+        public int BuilderShown { get; private set; }
+
         public void ShowFlowers()
         {
             FlowersShown++;
@@ -175,6 +177,12 @@ public class MainBatchesContractTests
         public void ShowBouquets()
         {
             BouquetsShown++;
+            _onShow();
+        }
+
+        public void ShowBuilder()
+        {
+            BuilderShown++;
             _onShow();
         }
     }
