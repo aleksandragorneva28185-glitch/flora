@@ -84,6 +84,7 @@ public class OrdersViewModelContractTests
         string? note = null,
         DateOnly? createdOn = null)
     {
+        long basePrice = bouquetId == 1 ? 2_500_00 : 360_00;
         var order = new Order
         {
             Id = id,
@@ -96,6 +97,7 @@ public class OrdersViewModelContractTests
             Address = address,
             DeliveryDate = deliveryDate,
             DeliveryCostKopecks = deliveryCost,
+            TotalKopecks = basePrice + (delivery ? deliveryCost : 0),
             Note = note,
             Client = _clients.Clients.FirstOrDefault(c => c.Id == clientId),
             Bouquet = _bouquets.Bouquets.FirstOrDefault(b => b.Id == bouquetId),
@@ -556,7 +558,7 @@ public class OrdersViewModelContractTests
     }
 
     [Fact]
-    public void Reload_RecalculatesCustomPriceAndOverdue_WhenClockMoves()
+    public void Reload_OverdueChanges_WhenClockMoves_AndOrderTotalStaysFixed()
     {
         Seed();
         AddOrder(2, 2, 2, new DateOnly(2026, 12, 19), OrderStatus.New);
@@ -568,8 +570,11 @@ public class OrdersViewModelContractTests
         viewModel.Reload();
 
         OrdersViewModel.OrderItemViewModel row = Assert.Single(viewModel.Orders);
-        Assert.Equal("420,00 ₽", row.TotalText);
+        // Сумма заказа зафиксирована при оформлении и не пересчитывается.
+        Assert.Equal("360,00 ₽", row.TotalText);
         Assert.Equal("просрочен", row.OverdueText);
+        // Актуальная цена сборки в опциях букетов — по новым остаткам (420,00).
+        Assert.Equal(420_00, viewModel.BouquetOptions.Single(b => b.Id == 2).PriceKopecks);
     }
 
     [Fact]

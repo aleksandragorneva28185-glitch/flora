@@ -76,6 +76,7 @@ public partial class App : Application
         services.AddSingleton<IBouquetRepository, EfBouquetRepository>();
         services.AddSingleton<IOrderRepository, EfOrderRepository>();
         services.AddSingleton<ISettingsRepository, EfSettingsRepository>();
+        services.AddSingleton<IDataResetRepository, EfDataResetRepository>();
         services.AddSingleton<IDialogService, WpfDialogService>();
         services.AddSingleton<MainViewModel>();
         services.AddSingleton<MainWindow>();

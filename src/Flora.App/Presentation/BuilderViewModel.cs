@@ -365,6 +365,9 @@ public sealed class BuilderViewModel : ViewModelBase
             return;
         }
 
+        long totalKopecks = BouquetPriceEngine.CustomPriceKopecks(
+            Lines(), _offers, PackagingPrice())!.Value;
+
         try
         {
             long bouquetId = _bouquets.Add(bouquet!);
@@ -377,6 +380,7 @@ public sealed class BuilderViewModel : ViewModelBase
                 Status = OrderStatus.New,
                 DeliveryNeeded = false,
                 DeliveryCostKopecks = 0,
+                TotalKopecks = totalKopecks,
             };
             _orders.Add(order);
             CompleteSuccess(

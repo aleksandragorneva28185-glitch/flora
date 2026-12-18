@@ -405,6 +405,8 @@ public class BuilderViewModelTests
         Assert.Equal(OrderStatus.New, order.Status);
         Assert.False(order.DeliveryNeeded);
         Assert.Equal(0, order.DeliveryCostKopecks);
+        // 2 розы: 19.12 уценена 20 % (2 × 120,00 = 240,00); упаковка не выбрана.
+        Assert.Equal(240_00, order.TotalKopecks);
 
         Assert.Equal(string.Empty, viewModel.Name);
         Assert.Empty(viewModel.Composition);

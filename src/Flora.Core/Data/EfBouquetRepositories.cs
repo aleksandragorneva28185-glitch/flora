@@ -146,6 +146,7 @@ public sealed class EfOrderRepository : IOrderRepository
         existing.Address = order.Address;
         existing.DeliveryDate = order.DeliveryDate;
         existing.DeliveryCostKopecks = order.DeliveryCostKopecks;
+        existing.TotalKopecks = order.TotalKopecks;
         existing.Note = order.Note;
 
         db.SaveChanges();

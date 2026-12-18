@@ -49,6 +49,8 @@ public sealed class MainViewModel : ViewModelBase
         ShowBouquetsCommand = new RelayCommand(() => { _dialogs.ShowBouquets(); Reload(); });
         ShowBuilderCommand = new RelayCommand(() => { _dialogs.ShowBuilder(); Reload(); });
         ShowOrdersCommand = new RelayCommand(() => { _dialogs.ShowOrders(); Reload(); });
+        ShowReportsCommand = new RelayCommand(() => { _dialogs.ShowReports(); Reload(); });
+        ShowSettingsCommand = new RelayCommand(() => { _dialogs.ShowSettings(); Reload(); });
         Reload();
     }
 
@@ -84,6 +86,12 @@ public sealed class MainViewModel : ViewModelBase
 
     /// <summary>Открыть окно заказов (клиент, букет, срок, статус, доставка).</summary>
     public RelayCommand ShowOrdersCommand { get; }
+
+    /// <summary>Открыть отчёты (сроки, остатки, продажи за период).</summary>
+    public RelayCommand ShowReportsCommand { get; }
+
+    /// <summary>Открыть настройки (пороги сроков и уценки, удаление данных).</summary>
+    public RelayCommand ShowSettingsCommand { get; }
 
     public string StatusText
     {

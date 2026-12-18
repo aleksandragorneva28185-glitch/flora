@@ -143,9 +143,14 @@
 | address | TEXT | NULL |
 | delivery_date | TEXT | NULL |
 | delivery_cost_kopecks | INTEGER | NOT NULL, CHECK (≥ 0): `ck_orders_delivery_cost_nonnegative` |
+| total_kopecks | INTEGER | NOT NULL, DEFAULT 0, CHECK (≥ 0): `ck_orders_total_nonnegative` — договорная сумма заказа (букет + доставка), фиксируется при оформлении и изменении заказа |
 | note | TEXT | NULL |
 
 Индексы: `IX_orders_client_id`, `IX_orders_bouquet_id`, `ix_orders_status`.
+Сумма заказа хранится в самой строке (`total_kopecks`) и не пересчитывается
+при показе списка и в отчётах: изменение цен цветов, остатков или даты
+не меняет сумму уже оформленного заказа. У заказов, созданных до миграции
+`AddOrderTotal`, сумма — 0.
 
 ### order_stock_uses — расход состава заказа по партиям
 
@@ -192,7 +197,9 @@
   поступившее количество; миграция `AddBatchWriteOffs` добавляет
   таблицу `batch_write_offs` (история ручных списаний); миграция
   `AddOrderStockUses` добавляет таблицу `order_stock_uses` (расход
-  состава заказа по партиям).
+  состава заказа по партиям); миграция `AddOrderTotal` добавляет
+  колонку `orders.total_kopecks` (NOT NULL, DEFAULT 0) и CHECK
+  `ck_orders_total_nonnegative` (`total_kopecks >= 0`).
 - Применение — `context.Database.Migrate()` при старте приложения;
   повторный запуск ничего не делает.
 
@@ -215,3 +222,10 @@
 Удаление используемых справочников проверяется репозиториями
 (`DeleteResult.InUse` с причиной) и дублируется внешними ключами
 `RESTRICT` в схеме: историю поступлений и заказов не осиротить.
+
+Полное удаление данных (ФТ-7.4) — `EfDataResetRepository`
+(`IDataResetRepository.ResetAll`): одной транзакцией очищает все таблицы
+в порядке зависимостей (`order_stock_uses` → `orders` → `bouquet_items` →
+`bouquets` → `batch_write_offs` → `flower_batches` → `packaging` →
+`flowers` → `suppliers` → `clients` → `settings`) запросами EF Core;
+схема и журнал миграций остаются, база сразу пригодна для работы.

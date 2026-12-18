@@ -227,6 +227,18 @@ public sealed class FakeDialogService : IDialogService
 
     public int OrdersShown { get; private set; }
 
+    public int ReportsShown { get; private set; }
+
+    public int SettingsShown { get; private set; }
+
+    public int ConfirmCalls { get; private set; }
+
+    /// <summary>Ответ на подтверждение (по умолчанию — «да»).</summary>
+    public bool ConfirmResult { get; set; } = true;
+
+    /// <summary>Текст последнего запроса подтверждения.</summary>
+    public string? LastConfirmMessage { get; private set; }
+
     public void ShowFlowers() => FlowersShown++;
 
     public void ShowSuppliers() => SuppliersShown++;
@@ -242,6 +254,25 @@ public sealed class FakeDialogService : IDialogService
     public void ShowBuilder() => BuilderShown++;
 
     public void ShowOrders() => OrdersShown++;
+
+    public void ShowReports() => ReportsShown++;
+
+    public void ShowSettings() => SettingsShown++;
+
+    public bool Confirm(string message)
+    {
+        ConfirmCalls++;
+        LastConfirmMessage = message;
+        return ConfirmResult;
+    }
+}
+
+/// <summary>Сброс данных в памяти: считает вызовы ResetAll.</summary>
+public sealed class FakeDataResetRepository : IDataResetRepository
+{
+    public int ResetCalls { get; private set; }
+
+    public void ResetAll() => ResetCalls++;
 }
 
 /// <summary>Заказы в памяти: смена статуса по цепочке (без списания остатков).</summary>

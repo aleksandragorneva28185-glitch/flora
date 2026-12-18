@@ -14,13 +14,15 @@ public static class ShelfStatusText
     public static string For(BatchShelfState state)
     {
         ArgumentNullException.ThrowIfNull(state);
-        return state.Status switch
-        {
-            ShelfStatus.Fresh => Fresh,
-            ShelfStatus.ExpiringSoon => ExpiringSoon,
-            ShelfStatus.Discounted => $"уценка {state.DiscountPercent}%",
-            ShelfStatus.Expired => Expired,
-            _ => "—",
-        };
+        return For(state.Status, state.DiscountPercent);
     }
+
+    public static string For(ShelfStatus status, int discountPercent) => status switch
+    {
+        ShelfStatus.Fresh => Fresh,
+        ShelfStatus.ExpiringSoon => ExpiringSoon,
+        ShelfStatus.Discounted => $"уценка {discountPercent}%",
+        ShelfStatus.Expired => Expired,
+        _ => "—",
+    };
 }

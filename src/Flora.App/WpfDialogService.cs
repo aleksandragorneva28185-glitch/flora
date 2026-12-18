@@ -19,6 +19,7 @@ public sealed class WpfDialogService : IDialogService
     private readonly IFlowerBatchRepository _batches;
     private readonly IBouquetRepository _bouquets;
     private readonly IOrderRepository _orders;
+    private readonly IDataResetRepository _dataReset;
     private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
@@ -30,6 +31,7 @@ public sealed class WpfDialogService : IDialogService
         IFlowerBatchRepository batches,
         IBouquetRepository bouquets,
         IOrderRepository orders,
+        IDataResetRepository dataReset,
         ISettingsRepository settings,
         IClock clock)
     {
@@ -40,6 +42,7 @@ public sealed class WpfDialogService : IDialogService
         _batches = batches;
         _bouquets = bouquets;
         _orders = orders;
+        _dataReset = dataReset;
         _settings = settings;
         _clock = clock;
     }
@@ -119,4 +122,30 @@ public sealed class WpfDialogService : IDialogService
         };
         window.ShowDialog();
     }
+
+    public void ShowReports()
+    {
+        var window = new ReportsWindow(
+            new ReportsViewModel(_batches, _flowers, _orders, _settings, _clock))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public void ShowSettings()
+    {
+        var window = new SettingsWindow(new SettingsViewModel(_settings, _dataReset, this))
+        {
+            Owner = Application.Current?.MainWindow,
+        };
+        window.ShowDialog();
+    }
+
+    public bool Confirm(string message) =>
+        MessageBox.Show(
+            message,
+            "Флора",
+            MessageBoxButton.YesNo,
+            MessageBoxImage.Question) == MessageBoxResult.Yes;
 }

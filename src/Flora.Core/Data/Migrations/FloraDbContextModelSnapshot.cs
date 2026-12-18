@@ -297,6 +297,12 @@ namespace Flora.Core.Data.Migrations
                         .HasColumnType("TEXT")
                         .HasColumnName("status");
 
+                    b.Property<long>("TotalKopecks")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER")
+                        .HasDefaultValue(0L)
+                        .HasColumnName("total_kopecks");
+
                     b.HasKey("Id");
 
                     b.HasIndex("BouquetId");
@@ -311,6 +317,8 @@ namespace Flora.Core.Data.Migrations
                             t.HasCheckConstraint("ck_orders_delivery_cost_nonnegative", "delivery_cost_kopecks >= 0");
 
                             t.HasCheckConstraint("ck_orders_status", "status IN ('new', 'in_progress', 'ready', 'delivered', 'cancelled')");
+
+                            t.HasCheckConstraint("ck_orders_total_nonnegative", "total_kopecks >= 0");
                         });
                 });
 

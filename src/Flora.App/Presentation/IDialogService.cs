@@ -21,4 +21,11 @@ public interface IDialogService
     void ShowBuilder();
 
     void ShowOrders();
+
+    void ShowReports();
+
+    void ShowSettings();
+
+    /// <summary>Подтверждение действия (да/нет): UI-диалог, в тестах — фейк.</summary>
+    bool Confirm(string message);
 }

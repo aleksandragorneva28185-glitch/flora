@@ -82,6 +82,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
                 "status IN ('new', 'in_progress', 'ready', 'delivered', 'cancelled')");
             t.HasCheckConstraint(
                 "ck_orders_delivery_cost_nonnegative", "delivery_cost_kopecks >= 0");
+            t.HasCheckConstraint(
+                "ck_orders_total_nonnegative", "total_kopecks >= 0");
         });
         builder.HasKey(o => o.Id);
         builder.Property(o => o.Id).HasColumnName("id");
@@ -100,6 +102,8 @@ public sealed class OrderConfiguration : IEntityTypeConfiguration<Order>
         builder.Property(o => o.DeliveryDate).HasColumnName("delivery_date");
         builder.Property(o => o.DeliveryCostKopecks)
             .HasColumnName("delivery_cost_kopecks").IsRequired();
+        builder.Property(o => o.TotalKopecks)
+            .HasColumnName("total_kopecks").IsRequired().HasDefaultValue(0L);
         builder.Property(o => o.Note).HasColumnName("note");
 
         builder.HasOne(o => o.Client)

@@ -47,6 +47,13 @@ public sealed class Order
     /// <summary>Стоимость доставки, копейки.</summary>
     public long DeliveryCostKopecks { get; set; }
 
+    /// <summary>
+    /// Сумма заказа на момент оформления (и правки заказа): цена букета
+    /// + доставка, если она нужна, копейки. Фиксируется в заказе, чтобы
+    /// отчёт продаж не зависел от последующих изменений цен и остатков.
+    /// </summary>
+    public long TotalKopecks { get; set; }
+
     public string? Note { get; set; }
 
     public Client? Client { get; set; }

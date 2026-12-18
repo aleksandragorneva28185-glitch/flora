@@ -80,6 +80,7 @@ public class OrdersViewModelTests
         long deliveryCost = 0,
         string? note = null)
     {
+        long basePrice = bouquetId == 1 ? 2_500_00 : 360_00;
         var order = new Order
         {
             Id = id,
@@ -92,6 +93,7 @@ public class OrdersViewModelTests
             Address = address,
             DeliveryDate = deliveryDate,
             DeliveryCostKopecks = deliveryCost,
+            TotalKopecks = basePrice + (delivery ? deliveryCost : 0),
             Note = note,
             Client = _clients.Clients.FirstOrDefault(c => c.Id == clientId),
             Bouquet = _bouquets.Bouquets.FirstOrDefault(b => b.Id == bouquetId),
@@ -178,6 +180,7 @@ public class OrdersViewModelTests
         Assert.Null(saved.Address);
         Assert.Null(saved.DeliveryDate);
         Assert.Equal(0, saved.DeliveryCostKopecks);
+        Assert.Equal(360_00, saved.TotalKopecks);
         Assert.Equal("к 20-му", saved.Note);
 
         Assert.Equal("18.12.2026", viewModel.EditReadyOnText);
@@ -216,10 +219,36 @@ public class OrdersViewModelTests
         Assert.Equal("ул. Мира, 5", saved.Address);
         Assert.Equal(new DateOnly(2026, 12, 20), saved.DeliveryDate);
         Assert.Equal(350_00, saved.DeliveryCostKopecks);
+        Assert.Equal(2_850_00, saved.TotalKopecks);
 
         OrdersViewModel.OrderItemViewModel row = Assert.Single(viewModel.Orders);
         Assert.Equal("ул. Мира, 5, 20.12.2026, 350,00 ₽", row.DeliveryText);
         Assert.Equal(MoneyText.Format(2_850_00), row.TotalText);
+    }
+
+    [Fact]
+    public void Add_CustomBouquetWithoutEnoughStock_ShowsExactValidation()
+    {
+        Seed();
+        var rose = _flowers.Flowers[0];
+        var kraft = _packaging.Packagings[0];
+        _bouquets.Bouquets.Add(new Bouquet
+        {
+            Id = 3,
+            Name = "Огромный",
+            Kind = BouquetKind.Custom,
+            Packaging = kraft,
+            PackagingId = kraft.Id,
+            Items = { new BouquetItem { Flower = rose, FlowerId = rose.Id, Quantity = 100 } },
+        });
+        OrdersViewModel viewModel = Create();
+        viewModel.EditBouquet = viewModel.BouquetOptions.Single(b => b.Id == 3);
+        viewModel.EditReadyOnText = "20.12.2026";
+
+        viewModel.AddCommand.Execute(null);
+
+        Assert.Equal("Не хватает цветов на остатках — заказ оформить нельзя.", viewModel.ValidationSummary);
+        Assert.Empty(_orders.Orders);
     }
 
     [Fact]
@@ -441,21 +470,44 @@ public class OrdersViewModelTests
     }
 
     [Fact]
-    public void Reload_RecalculatesCustomPriceAndOverdue_WhenClockMoves()
+    public void Reload_RecalculatesOverdueOnly_TotalStaysFixed_WhenClockMoves()
     {
         Seed();
-        AddOrder(2, 2, 2, new DateOnly(2026, 12, 19), OrderStatus.New); // сборка 2 розы + Крафт
+        AddOrder(2, 2, 2, new DateOnly(2026, 12, 19), OrderStatus.New); // сборка 2 розы + Крафт, сумма 360,00
         OrdersViewModel viewModel = Create();
         Assert.Equal("360,00 ₽", Assert.Single(viewModel.Orders).TotalText);
         Assert.Equal("—", Assert.Single(viewModel.Orders).OverdueText);
 
-        // 20.12: уценённая партия 19.12 завяла → 2 × 150,00 + 120,00 = 420,00; срок 19.12 прошёл.
+        // 20.12: партия 19.12 завяла → актуальная сборка 2 × 150,00 + 120,00 = 420,00;
+        // сумма заказа зафиксирована в 360,00, срок 19.12 прошёл.
         _clock.Now = new DateTime(2026, 12, 20, 10, 0, 0);
         viewModel.Reload();
 
         OrdersViewModel.OrderItemViewModel row = Assert.Single(viewModel.Orders);
-        Assert.Equal("420,00 ₽", row.TotalText);
+        Assert.Equal("360,00 ₽", row.TotalText);
         Assert.Equal("просрочен", row.OverdueText);
+        Assert.Equal(420_00, viewModel.BouquetOptions.Single(b => b.Id == 2).PriceKopecks);
+    }
+
+    [Fact]
+    public void Save_RecalculatesTotal_ToMatchPriceHint()
+    {
+        Seed();
+        AddOrder(2, 2, 1, new DateOnly(2026, 12, 20), OrderStatus.New); // 2 500,00
+        OrdersViewModel viewModel = Create();
+        viewModel.SelectedOrder = viewModel.Orders.Single(o => o.Id == 2);
+        Assert.Equal(MoneyText.Format(2_500_00), viewModel.SelectedOrder!.TotalText);
+
+        viewModel.EditBouquet = viewModel.BouquetOptions.Single(b => b.Id == 2);
+
+        Assert.Contains(MoneyText.Format(360_00), viewModel.PriceHint);
+        viewModel.SaveChangesCommand.Execute(null);
+
+        Assert.Equal(string.Empty, viewModel.ValidationSummary);
+        Order saved = _orders.Orders.Single(o => o.Id == 2);
+        Assert.Equal(2, saved.BouquetId);
+        Assert.Equal(360_00, saved.TotalKopecks);
+        Assert.Equal("360,00 ₽", viewModel.Orders.Single(o => o.Id == 2).TotalText);
     }
 
     [Fact]

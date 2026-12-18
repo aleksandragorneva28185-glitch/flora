@@ -25,8 +25,6 @@ public sealed class OrdersViewModel : ViewModelBase
     private readonly ISettingsRepository _settings;
     private readonly IClock _clock;
 
-    private readonly Dictionary<long, long?> _bouquetPrices = new();
-
     private OrderItemViewModel? _selectedOrder;
     private ClientOption? _editClient;
     private BouquetOption? _editBouquet;
@@ -232,7 +230,6 @@ public sealed class OrdersViewModel : ViewModelBase
             : ClientOptions.FirstOrDefault();
 
         BouquetOptions.Clear();
-        _bouquetPrices.Clear();
         foreach (Bouquet bouquet in _bouquets.ListAll())
         {
             long? price = bouquet.Kind == BouquetKind.Ready
@@ -243,7 +240,6 @@ public sealed class OrdersViewModel : ViewModelBase
                         bouquet.Items.Select(i => new BouquetLine(i.FlowerId, i.Quantity)).ToList(),
                         offers,
                         bouquet.Packaging?.PriceKopecks ?? 0);
-            _bouquetPrices[bouquet.Id] = price;
             BouquetOptions.Add(new BouquetOption(
                 bouquet.Id, bouquet.Name, bouquet.Kind == BouquetKind.Custom, price));
         }
@@ -261,9 +257,6 @@ public sealed class OrdersViewModel : ViewModelBase
             string bouquetName = order.Bouquet?.Name
                 ?? BouquetOptions.FirstOrDefault(b => b.Id == order.BouquetId)?.Name
                 ?? "—";
-            long? bouquetPrice = _bouquetPrices.TryGetValue(order.BouquetId, out long? price) ? price : null;
-            long? total = OrderEngine.TotalKopecks(
-                bouquetPrice, order.DeliveryNeeded, order.DeliveryCostKopecks);
             bool overdue = OrderEngine.IsOverdue(order.Status, order.ReadyOn, today);
             Orders.Add(new OrderItemViewModel(
                 order.Id,
@@ -277,7 +270,7 @@ public sealed class OrdersViewModel : ViewModelBase
                 order.DeliveryDate,
                 order.DeliveryCostKopecks,
                 order.Note,
-                total,
+                order.TotalKopecks,
                 overdue));
         }
 
@@ -513,6 +506,14 @@ public sealed class OrdersViewModel : ViewModelBase
             }
         }
 
+        long? total = OrderEngine.TotalKopecks(
+            EditBouquet.PriceKopecks, EditDeliveryNeeded, deliveryCost);
+        if (total is null)
+        {
+            ValidationSummary = "Не хватает цветов на остатках — заказ оформить нельзя.";
+            return false;
+        }
+
         order = new Order
         {
             Id = id,
@@ -525,6 +526,7 @@ public sealed class OrdersViewModel : ViewModelBase
             Address = address,
             DeliveryDate = deliveryDate,
             DeliveryCostKopecks = deliveryCost,
+            TotalKopecks = total.Value,
             Note = Normalize(EditNote),
         };
         return true;
@@ -595,7 +597,7 @@ public sealed class OrdersViewModel : ViewModelBase
         DateOnly? DeliveryDate,
         long DeliveryCostKopecks,
         string? Note,
-        long? TotalKopecks,
+        long TotalKopecks,
         bool IsOverdue)
     {
         public string CreatedText => CreatedOn.ToString("dd.MM.yyyy", CultureInfo.InvariantCulture);
@@ -610,7 +612,8 @@ public sealed class OrdersViewModel : ViewModelBase
               + $"{MoneyText.Format(DeliveryCostKopecks)}"
             : "—";
 
-        public string TotalText => TotalKopecks is long total ? MoneyText.Format(total) : "—";
+        /// <summary>Сумма заказа, зафиксированная при оформлении (букет + доставка).</summary>
+        public string TotalText => MoneyText.Format(TotalKopecks);
 
         public string OverdueText => IsOverdue ? "просрочен" : "—";
     }

@@ -146,6 +146,10 @@ public class MainBatchesContractTests
 
         public int OrdersShown { get; private set; }
 
+        public int ReportsShown { get; private set; }
+
+        public int SettingsShown { get; private set; }
+
         public void ShowFlowers()
         {
             FlowersShown++;
@@ -193,5 +197,19 @@ public class MainBatchesContractTests
             OrdersShown++;
             _onShow();
         }
+
+        public void ShowReports()
+        {
+            ReportsShown++;
+            _onShow();
+        }
+
+        public void ShowSettings()
+        {
+            SettingsShown++;
+            _onShow();
+        }
+
+        public bool Confirm(string message) => true;
     }
 }
